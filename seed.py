@@ -113,7 +113,7 @@ def create_seed_data(app=None):
         emp3 = Employee(
             employee_code='EMP-003', first_name='Bilal', last_name='Ahmed', email='bilal.ahmed@apex.local',
             phone='+92-302-3344556', date_of_birth=date(1998, 11, 12), gender='Male', hire_date=date(2024, 6, 15),
-            department_id=dept_it.id, designation_id=desig_dev.id, employment_type='Full-Time', status='Active'
+            department_id=dept_mkt.id, designation_id=desig_dev.id, employment_type='Full-Time', status='Active'
         )
         emp4 = Employee(
             employee_code='EMP-004', first_name='Fatima', last_name='Noor', email='fatima.noor@apex.local',
@@ -127,6 +127,7 @@ def create_seed_data(app=None):
         dept_it.manager_id = emp1.id
         dept_hr.manager_id = emp2.id
         dept_fin.manager_id = emp4.id
+        dept_mkt.manager_id = emp3.id
 
         # 8. Employee Profiles, Emergency Contacts, Education, Experience, Bank, Skills, Assets
         prof1 = EmployeeProfile(employee_id=emp1.id, national_id='61101-1234567-1', marital_status='Married', blood_group='O+', nationality='Pakistani', current_address='F-10/2, Islamabad', permanent_address='F-10/2, Islamabad', personal_email='zayn.personal@gmail.com', bio='Software architect with 10+ years specializing in distributed systems and cloud backends.')

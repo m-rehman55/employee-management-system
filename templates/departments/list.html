@@ -35,14 +35,13 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Code</th>
+                    <th style="width: 110px;">Code</th>
                     <th>Department Name</th>
-                    <th>Location</th>
                     <th>Department Head / Manager</th>
-                    <th>Fiscal Budget</th>
-                    <th>Members</th>
+                    <th class="text-nowrap">Fiscal Budget</th>
+                    <th class="text-nowrap">Members</th>
                     <th>Status</th>
-                    <th class="text-end">Actions</th>
+                    <th class="text-end" style="width: 110px;">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -50,20 +49,27 @@
                 <tr>
                     <td><span class="code-pill">{{ dept.code }}</span></td>
                     <td>
-                        <div class="fw-bold">{{ dept.name }}</div>
-                        <div class="small text-muted text-truncate" style="max-width: 260px;">{{ dept.description or 'No description' }}</div>
+                        <div class="fw-bold text-dark">{{ dept.name }}</div>
+                        <div class="small text-muted d-flex align-items-center gap-1 mt-0.5">
+                            <i class="bi bi-geo-alt text-secondary"></i>
+                            <span>{{ dept.location.name if dept.location else 'Not Specified' }}</span>
+                        </div>
                     </td>
-                    <td>{{ dept.location.name if dept.location else 'Not Specified' }}</td>
                     <td>
                         {% if dept.manager %}
-                            <div class="fw-semibold">{{ dept.manager.full_name }}</div>
-                            <div class="small text-muted">{{ dept.manager.email }}</div>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="{{ dept.manager.avatar_url }}" alt="{{ dept.manager.full_name }}" class="rounded-circle border" style="width: 30px; height: 30px; object-fit: cover;">
+                                <div>
+                                    <div class="fw-semibold text-truncate" style="max-width: 170px;">{{ dept.manager.full_name }}</div>
+                                    <div class="small text-muted text-truncate font-mono" style="max-width: 170px;">{{ dept.manager.email }}</div>
+                                </div>
+                            </div>
                         {% else %}
-                            <span class="text-muted fst-italic">Unassigned</span>
+                            <span class="badge bg-light text-muted border"><i class="bi bi-person-x me-1"></i>Unassigned</span>
                         {% endif %}
                     </td>
-                    <td class="fw-bold text-secondary font-mono">Rs. {{ "{:,.0f}".format(dept.budget) }}</td>
-                    <td>
+                    <td class="fw-bold text-secondary font-mono text-nowrap">Rs. {{ "{:,.0f}".format(dept.budget) }}</td>
+                    <td class="text-nowrap">
                         <span class="code-pill">
                             <i class="bi bi-people me-1"></i>{{ dept.employees|length }}
                         </span>
@@ -79,7 +85,7 @@
                         </span>
                         {% endif %}
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         <div class="btn-group btn-group-sm">
                             <a href="{{ url_for('departments.detail', id=dept.id) }}" class="btn btn-light border" title="View Details">
                                 <i class="bi bi-eye"></i>
@@ -87,18 +93,21 @@
                             <a href="{{ url_for('departments.edit', id=dept.id) }}" class="btn btn-light border" title="Edit">
                                 <i class="bi bi-pencil"></i>
                             </a>
+                            {% if current_role in ['Administrator', 'HR Manager'] %}
                             <form method="POST" action="{{ url_for('departments.delete', id=dept.id) }}" style="display:inline;">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-light border text-danger" title="Delete"
                                         data-confirm-delete data-item-name="{{ dept.name }} ({{ dept.code }})">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8" class="text-center py-5 text-muted">
+                    <td colspan="7" class="text-center py-5 text-muted">
                         <i class="bi bi-diagram-3 display-4 d-block mb-3 text-secondary"></i>
                         <h5>No department records found</h5>
                         <p class="small">Add a new department to organize employees.</p>

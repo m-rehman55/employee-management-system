@@ -35,7 +35,13 @@ def list_departments():
 def detail(id):
     """READ: Shows department profile, staff list, budget, policies, and active projects."""
     department = db.get_or_404(Department, id)
-    return render_template('departments/detail.html', department=department)
+    # Query active employees not yet assigned to this department
+    dept_emp_ids = {e.id for e in department.employees}
+    available_employees = Employee.query.filter(
+        Employee.status == 'Active',
+        ~Employee.id.in_(dept_emp_ids) if dept_emp_ids else True
+    ).order_by(Employee.first_name).all()
+    return render_template('departments/detail.html', department=department, available_employees=available_employees)
 
 
 @department_bp.route('/add', methods=['GET', 'POST'])
@@ -80,16 +86,25 @@ def add():
                 locations=locations
             )
 
+        mgr_id_val = int(manager_id) if (manager_id and manager_id.isdigit()) else None
         new_dept = Department(
             code=code,
             name=name,
             description=description,
-            manager_id=int(manager_id) if (manager_id and manager_id.isdigit()) else None,
+            manager_id=mgr_id_val,
             location_id=int(location_id) if (location_id and location_id.isdigit()) else None,
             budget=Decimal(str(budget_val)),
             is_active=is_active
         )
         db.session.add(new_dept)
+        db.session.flush()
+
+        # Automatically associate manager with this department
+        if mgr_id_val:
+            mgr = db.session.get(Employee, mgr_id_val)
+            if mgr:
+                mgr.department_id = new_dept.id
+
         db.session.commit()
 
         log_audit('CREATE', 'Department', new_dept.id, f"Created department {new_dept.code} ({new_dept.name})")
@@ -143,12 +158,19 @@ def edit(id):
                 locations=locations
             )
 
+        mgr_id_val = int(manager_id) if (manager_id and manager_id.isdigit()) else None
         department.name = name
         department.description = description
-        department.manager_id = int(manager_id) if (manager_id and manager_id.isdigit()) else None
+        department.manager_id = mgr_id_val
         department.location_id = int(location_id) if (location_id and location_id.isdigit()) else None
         department.budget = Decimal(str(budget_val))
         department.is_active = is_active
+
+        # Automatically associate manager with this department
+        if mgr_id_val:
+            mgr = db.session.get(Employee, mgr_id_val)
+            if mgr:
+                mgr.department_id = department.id
 
         db.session.commit()
         log_audit('UPDATE', 'Department', department.id, f"Updated department {department.code}")
@@ -185,4 +207,44 @@ def delete(id):
     log_audit('DELETE', 'Department', id, f"Deleted department '{dept_name}'")
     flash(f"Department '{dept_name}' has been successfully deleted.", 'info')
     return redirect(url_for('departments.list_departments'))
+
+
+@department_bp.route('/<int:id>/assign-member', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def assign_member(id):
+    """Assigns an active employee to this department."""
+    department = db.get_or_404(Department, id)
+    emp_id = request.form.get('employee_id')
+    if not emp_id or not emp_id.isdigit():
+        flash("Please select a valid employee to assign.", 'danger')
+        return redirect(url_for('departments.detail', id=id))
+
+    emp = db.session.get(Employee, int(emp_id))
+    if not emp:
+        flash("Employee was not found.", 'danger')
+        return redirect(url_for('departments.detail', id=id))
+
+    emp.department_id = department.id
+    db.session.commit()
+    log_audit('ASSIGN_MEMBER', 'Department', id, f"Assigned {emp.full_name} to department {department.name}")
+    flash(f"Employee {emp.full_name} was assigned to '{department.name}'!", 'success')
+    return redirect(url_for('departments.detail', id=id))
+
+
+@department_bp.route('/<int:id>/remove-member/<int:emp_id>', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def remove_member(id, emp_id):
+    """Unassigns an employee from this department."""
+    department = db.get_or_404(Department, id)
+    emp = db.get_or_404(Employee, emp_id)
+    if emp.department_id == department.id:
+        emp.department_id = None
+        if department.manager_id == emp.id:
+            department.manager_id = None
+        db.session.commit()
+        log_audit('REMOVE_MEMBER', 'Department', id, f"Removed {emp.full_name} from {department.name}")
+        flash(f"Employee {emp.full_name} was removed from '{department.name}'.", 'info')
+    return redirect(url_for('departments.detail', id=id))
 
