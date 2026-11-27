@@ -97,21 +97,25 @@ def index():
 @dashboard_bp.route('/toggle-theme')
 def toggle_theme():
     """Toggles UI theme cookie between light and dark."""
-    current_theme = request.cookies.get('app_theme', 'light')
-    new_theme = 'dark' if current_theme == 'light' else 'light'
+    try:
+        current_theme = request.cookies.get('app_theme', 'light')
+        new_theme = 'dark' if current_theme == 'light' else 'light'
 
-    # If requested via AJAX or API fetch, return JSON directly
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
-        from flask import jsonify
-        response = make_response(jsonify({'status': 'ok', 'theme': new_theme}))
+        # If requested via AJAX or API fetch, return JSON directly
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
+            from flask import jsonify
+            response = make_response(jsonify({'status': 'ok', 'theme': new_theme}))
+            response.set_cookie('app_theme', new_theme, path='/', max_age=365*24*60*60, samesite='Lax')
+            return response
+
+        fallback = url_for('dashboard.index') if 'user_id' in session else url_for('auth.login')
+        ref = safe_local_url(request.referrer, fallback)
+        if not ref or 'toggle-theme' in ref:
+            ref = fallback
+        response = make_response(redirect(ref))
         response.set_cookie('app_theme', new_theme, path='/', max_age=365*24*60*60, samesite='Lax')
         return response
-
-    fallback = url_for('dashboard.index') if 'user_id' in session else url_for('auth.login')
-    ref = safe_local_url(request.referrer, fallback)
-    if 'toggle-theme' in ref:
-        ref = fallback
-    response = make_response(redirect(ref))
-    response.set_cookie('app_theme', new_theme, path='/', max_age=365*24*60*60, samesite='Lax')
-    return response
+    except Exception:
+        fallback = url_for('dashboard.index') if 'user_id' in session else url_for('auth.login')
+        return redirect(fallback)
 

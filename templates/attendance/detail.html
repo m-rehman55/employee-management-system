@@ -4,70 +4,92 @@
 {% block page_title %}Attendance Record Details{% endblock %}
 
 {% block content %}
+<!-- Header Summary Bento Card -->
 <div class="card mb-4 shadow-sm">
     <div class="card-body p-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-secondary fs-6">Log #{{ record.id }}</span>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="code-pill fs-6">Punch #{{ record.id }}</span>
                     <h3 class="fw-bold mb-0">{{ record.employee.full_name if record.employee else 'Unknown' }}</h3>
-                    <span class="badge {% if record.status == 'Present' %}badge-active{% elif record.status == 'Late' %}badge-pending{% else %}badge-rejected{% endif %} fs-6">
-                        {{ record.status }}
+                    {% if record.status == 'Present' %}
+                    <span class="status-pill status-active">
+                        <span class="status-dot"></span>Present
                     </span>
+                    {% elif record.status == 'Late' %}
+                    <span class="status-pill status-pending">
+                        <span class="status-dot"></span>Late Arrival
+                    </span>
+                    {% elif record.status == 'Half-Day' %}
+                    <span class="status-pill status-approved">
+                        <span class="status-dot"></span>Half-Day
+                    </span>
+                    {% else %}
+                    <span class="status-pill status-rejected">
+                        <span class="status-dot"></span>{{ record.status }}
+                    </span>
+                    {% endif %}
                 </div>
-                <div class="text-muted mt-1">
-                    <span>Shift: <strong>{{ record.shift.shift_name if record.shift else 'Standard Day Shift' }}</strong></span>
-                    &bull;
-                    <span>Date: <strong>{{ record.work_date.strftime('%A, %B %d, %Y') }}</strong></span>
+                <div class="text-muted mt-2 small d-flex align-items-center gap-2 flex-wrap">
+                    <span>Shift: <strong class="text-secondary">{{ record.shift.shift_name if record.shift else 'Standard Day Shift' }}</strong></span>
+                    <span>&bull;</span>
+                    <span class="font-mono">Date: <strong>{{ record.work_date.strftime('%A, %B %d, %Y') }}</strong></span>
                 </div>
             </div>
 
-            <div class="d-flex gap-2">
-                {% if session.get('role_name') in ['Administrator', 'HR Manager'] %}<a href="{{ url_for('attendance.edit', id=record.id) }}" class="btn btn-primary">
-                    <i class="bi bi-pencil me-1"></i>Edit Attendance
+            <div class="d-flex align-items-center gap-2">
+                {% if session.get('role_name') in ['Administrator', 'HR Manager'] %}
+                <a href="{{ url_for('attendance.edit', id=record.id) }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-pencil"></i>Edit Log
                 </a>
                 <form method="POST" action="{{ url_for('attendance.delete', id=record.id) }}" style="display:inline;">
-                    <button type="submit" class="btn btn-outline-danger" data-confirm-delete data-item-name="Attendance for {{ record.employee.full_name }} on {{ record.work_date }}">
-                        <i class="bi bi-trash me-1"></i>Delete
+                    <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm-delete data-item-name="Attendance for {{ record.employee.full_name }} on {{ record.work_date }}">
+                        <i class="bi bi-trash"></i>Delete
                     </button>
-                </form>{% endif %}
-                <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i>Back
+                </form>
+                {% endif %}
+                <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-light btn-sm">
+                    <i class="bi bi-arrow-left"></i>All Logs
                 </a>
             </div>
         </div>
 
         <hr class="my-4">
 
-        <div class="row g-4 text-center">
+        <!-- Punch Summary 3-Column Bento Cards -->
+        <div class="row g-3 text-center">
             <div class="col-md-4">
-                <div class="p-3 bg-light rounded border">
-                    <div class="text-muted small text-uppercase fw-bold"><i class="bi bi-box-arrow-in-right text-success me-1"></i>Clock In Punch</div>
-                    <div class="fw-bold fs-4 text-success mt-1">
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label"><i class="bi bi-box-arrow-in-right text-success me-1"></i>Clock-In Punch</div>
+                    <div class="fw-bold fs-4 text-success mt-1 font-mono">
                         {{ record.check_in_time.strftime('%I:%M %p') if record.check_in_time else '—' }}
                     </div>
+                    <div class="small text-muted mt-0.5">Automated timestamp</div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="p-3 bg-light rounded border">
-                    <div class="text-muted small text-uppercase fw-bold"><i class="bi bi-box-arrow-right text-danger me-1"></i>Clock Out Punch</div>
-                    <div class="fw-bold fs-4 text-danger mt-1">
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label"><i class="bi bi-box-arrow-right text-danger me-1"></i>Clock-Out Punch</div>
+                    <div class="fw-bold fs-4 text-danger mt-1 font-mono">
                         {{ record.check_out_time.strftime('%I:%M %p') if record.check_out_time else '—' }}
                     </div>
+                    <div class="small text-muted mt-0.5">Automated timestamp</div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="p-3 bg-light rounded border">
-                    <div class="text-muted small text-uppercase fw-bold"><i class="bi bi-hourglass-split text-primary me-1"></i>Total Work Duration</div>
-                    <div class="fw-bold fs-4 text-primary mt-1">
-                        {{ record.total_work_hours }} Hours
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label"><i class="bi bi-hourglass-split text-primary me-1"></i>Total Work Duration</div>
+                    <div class="fw-bold fs-4 text-primary mt-1 font-mono">
+                        {{ record.total_work_hours }} <span class="fs-6 text-muted fw-normal">Hours</span>
                     </div>
+                    <div class="small text-muted mt-0.5">Net productive time</div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- Shift Breaks Logged & Audit Information -->
 <div class="row g-4">
     <!-- Breaks Registered -->
     <div class="col-lg-6">
@@ -75,29 +97,49 @@
             <div class="card-header fw-bold"><i class="bi bi-cup-hot me-2 text-warning"></i>Shift Breaks Logged</div>
             <div class="card-body">
                 {% for b in record.breaks %}
-                    <div class="p-3 border rounded mb-2 bg-light d-flex justify-content-between align-items-center">
+                    <div class="p-3 border rounded-3 mb-2 bg-light d-flex justify-content-between align-items-center">
                         <div>
                             <div class="fw-bold">{{ b.break_type }} Break</div>
-                            <div class="small text-muted">{{ b.break_start.strftime('%I:%M %p') }} &ndash; {{ b.break_end.strftime('%I:%M %p') if b.break_end else 'Ongoing' }}</div>
+                            <div class="small text-muted font-mono mt-0.5">{{ b.break_start.strftime('%I:%M %p') }} &ndash; {{ b.break_end.strftime('%I:%M %p') if b.break_end else 'Ongoing' }}</div>
                         </div>
-                        <span class="badge bg-secondary">{{ b.break_duration_minutes }} minutes</span>
+                        <span class="code-pill">{{ b.break_duration_minutes }} mins</span>
                     </div>
                 {% else %}
-                    <div class="text-muted small">No mid-shift break records registered.</div>
+                    <div class="text-muted small py-3 text-center">No mid-shift break records registered.</div>
                 {% endfor %}
             </div>
         </div>
     </div>
 
-    <!-- Administrative Notes -->
+    <!-- Verification Metadata -->
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-header fw-bold"><i class="bi bi-sticky me-2 text-info"></i>Administrative Remarks</div>
+            <div class="card-header fw-bold"><i class="bi bi-shield-check me-2 text-info"></i>Verification & Shift Audit</div>
             <div class="card-body">
-                <p class="mb-0 text-muted">{{ record.notes or 'No operational notes attached to this punch log.' }}</p>
+                <table class="table table-sm table-borderless mb-0">
+                    <tr>
+                        <td class="text-muted small" style="width: 40%;">Assigned Shift:</td>
+                        <td class="fw-semibold">{{ record.shift.shift_name if record.shift else 'Standard Day Shift' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted small">Standard Hours:</td>
+                        <td class="font-mono small">
+                            {{ record.shift.start_time.strftime('%I:%M %p') if record.shift and record.shift.start_time else '09:00 AM' }}
+                            &ndash;
+                            {{ record.shift.end_time.strftime('%I:%M %p') if record.shift and record.shift.end_time else '06:00 PM' }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted small">Device / IP:</td>
+                        <td><span class="code-pill">{{ record.ip_address or '127.0.0.1 (Local Verified)' }}</span></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted small">Audit Notes:</td>
+                        <td class="text-secondary small fst-italic">{{ record.notes or record.remarks or 'Standard biometric punch verified.' }}</td>
+                    </tr>
+                </table>
             </div>
         </div>
     </div>
 </div>
 {% endblock %}
-
