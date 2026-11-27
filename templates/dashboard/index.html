@@ -4,6 +4,21 @@
 {% block page_title %}Executive Dashboard{% endblock %}
 
 {% block content %}
+<!-- Executive Header Bar with System Status & Controls -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-print">
+    <div class="d-flex align-items-center gap-2">
+        <span class="status-pill status-active">
+            <span class="status-dot"></span>System Operational
+        </span>
+        <span class="text-muted small">&bull; 45 Database Models Active &bull; Real-time Metrics</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-light" onclick="window.print()" title="Print Executive Summary">
+            <i class="bi bi-printer"></i>Print Summary
+        </button>
+    </div>
+</div>
+
 <!-- Executive Metrics KPI Cards Row -->
 <div class="row g-3 mb-4">
     <!-- Total Workforce Metric -->
@@ -19,9 +34,9 @@
             <div class="stat-footer">
                 <span class="status-pill status-active">
                     <span class="status-dot"></span>
-                    {{ active_employees }} Active
+                    {{ active_rate }}% Active
                 </span>
-                <span class="text-muted small">in organization</span>
+                <span class="text-muted small">({{ active_employees }} on roster)</span>
             </div>
             <a href="{{ url_for('employees.list_employees') }}" class="stretched-link" aria-label="View Employees"></a>
         </div>
@@ -31,14 +46,14 @@
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Departments</span>
+                <span class="stat-label">Corporate Units</span>
                 <span class="stat-icon info">
                     <i class="bi bi-diagram-3"></i>
                 </span>
             </div>
             <div class="stat-value">{{ total_departments }}</div>
             <div class="stat-footer">
-                <span class="text-muted small"><i class="bi bi-buildings me-1"></i>Active organizational units</span>
+                <span class="text-muted small"><i class="bi bi-buildings me-1"></i>Active business units</span>
             </div>
             <a href="{{ url_for('departments.list_departments') }}" class="stretched-link" aria-label="View Departments"></a>
         </div>
@@ -48,7 +63,7 @@
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Leave Approvals</span>
+                <span class="stat-label">Pending Leaves</span>
                 <span class="stat-icon warning">
                     <i class="bi bi-calendar-event"></i>
                 </span>
@@ -57,13 +72,11 @@
             <div class="stat-footer">
                 {% if pending_leaves > 0 %}
                 <span class="status-pill status-pending">
-                    <span class="status-dot"></span>
-                    Requires Review
+                    <span class="status-dot"></span>Action Required
                 </span>
                 {% else %}
                 <span class="status-pill status-active">
-                    <span class="status-dot"></span>
-                    All Clear
+                    <span class="status-dot"></span>All Cleared
                 </span>
                 {% endif %}
             </div>
@@ -90,10 +103,10 @@
 </div>
 
 <!-- Executive Workforce Action Bar -->
-<div class="action-hero-card mb-4">
+<div class="action-hero-card mb-4 no-print">
     <div>
         <h5 class="fw-bold mb-1">Workforce Operations Command</h5>
-        <p class="text-muted small mb-0">Unified management across employees, departments, leave records, attendance, and payroll.</p>
+        <p class="text-muted small mb-0">Unified administrative management across employees, departments, attendance, and payroll.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         {% if current_role in ['Administrator', 'HR Manager'] %}
@@ -104,7 +117,7 @@
         {% if current_role == 'Administrator' %}
         <form method="POST" action="{{ url_for('admin.backup') }}" class="d-inline">
             <button class="btn btn-light btn-sm" type="submit">
-                <i class="bi bi-cloud-arrow-down"></i>Backup Database
+                <i class="bi bi-cloud-arrow-down"></i>Backup DB
             </button>
         </form>
         {% endif %}
@@ -119,6 +132,39 @@
             <i class="bi bi-receipt"></i>Generate Payslip
         </a>
         {% endif %}
+    </div>
+</div>
+
+<!-- Interactive Visual Analytics Charts Grid -->
+<div class="row g-4 mb-4">
+    <!-- Chart 1: Department Workforce Allocation -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-pie-chart me-2 text-primary"></i>Workforce Allocation by Department</span>
+                <span class="code-pill">{{ total_departments }} Units</span>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-center align-items-center" style="min-height: 280px;">
+                <div style="position: relative; width: 100%; max-width: 280px; height: 240px;">
+                    <canvas id="deptChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Payroll Expenditure Trend -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-bar-chart-line me-2 text-success"></i>Disbursed Payroll Trend (PKR)</span>
+                <span class="status-pill status-active"><span class="status-dot"></span>Disbursed Cycles</span>
+            </div>
+            <div class="card-body" style="min-height: 280px;">
+                <div style="position: relative; width: 100%; height: 240px;">
+                    <canvas id="payrollChart"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -261,4 +307,141 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN for Interactive Enterprise Visualizations -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const isDark = () => document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
+
+    const textColor = () => isDark() ? '#94a3b8' : '#64748b';
+    const gridColor = () => isDark() ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)';
+
+    // 1. Department Allocation Doughnut Chart
+    const deptCtx = document.getElementById('deptChart');
+    let deptChart = null;
+    if (deptCtx) {
+        const labels = {{ dept_labels|tojson }};
+        const data = {{ dept_counts|tojson }};
+        const colors = ['#2563eb', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899', '#f97316'];
+
+        deptChart = new Chart(deptCtx, {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: colors.slice(0, labels.length),
+                    borderWidth: 2,
+                    borderColor: isDark() ? '#111827' : '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: textColor(),
+                            font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
+                            boxWidth: 12,
+                            padding: 12
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                return ` ${ctx.label}: ${ctx.raw} employee(s)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '70%'
+            }
+        });
+    }
+
+    // 2. Payroll Expenditure Bar Chart
+    const payrollCtx = document.getElementById('payrollChart');
+    let payrollChart = null;
+    if (payrollCtx) {
+        const payrollLabels = {{ payroll_labels|tojson }};
+        const payrollData = {{ payroll_trend|tojson }};
+
+        payrollChart = new Chart(payrollCtx, {
+            type: 'bar',
+            data: {
+                labels: payrollLabels,
+                datasets: [{
+                    label: 'Disbursed (PKR)',
+                    data: payrollData,
+                    backgroundColor: isDark() ? 'rgba(59, 130, 246, 0.65)' : 'rgba(37, 99, 235, 0.85)',
+                    hoverBackgroundColor: isDark() ? '#60a5fa' : '#1d4ed8',
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            color: textColor(),
+                            font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 }
+                        }
+                    },
+                    y: {
+                        grid: { color: gridColor() },
+                        ticks: {
+                            color: textColor(),
+                            font: { family: "'JetBrains Mono', monospace", size: 11 },
+                            callback: function (val) {
+                                if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
+                                if (val >= 1000) return (val / 1000).toFixed(0) + 'k';
+                                return val;
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                return ' Disbursed: Rs. ' + Number(ctx.raw).toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Re-render charts when theme changes
+    const themeBtn = document.getElementById('theme-toggle-btn');
+    if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+            setTimeout(() => {
+                if (deptChart) {
+                    deptChart.data.datasets[0].borderColor = isDark() ? '#111827' : '#ffffff';
+                    deptChart.options.plugins.legend.labels.color = textColor();
+                    deptChart.update();
+                }
+                if (payrollChart) {
+                    payrollChart.data.datasets[0].backgroundColor = isDark() ? 'rgba(59, 130, 246, 0.65)' : 'rgba(37, 99, 235, 0.85)';
+                    payrollChart.options.scales.x.ticks.color = textColor();
+                    payrollChart.options.scales.y.ticks.color = textColor();
+                    payrollChart.options.scales.y.grid.color = gridColor();
+                    payrollChart.update();
+                }
+            }, 50);
+        });
+    }
+});
+</script>
 {% endblock %}
