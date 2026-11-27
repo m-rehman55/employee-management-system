@@ -60,23 +60,29 @@
                 {% for emp in employees %}
                 <tr>
                     <td>
-                        <span class="badge bg-light text-dark border fw-bold">{{ emp.employee_code }}</span>
+                        <span class="code-pill">{{ emp.employee_code }}</span>
                     </td>
                     <td>
                         <div class="fw-bold">{{ emp.full_name }}</div>
-                        <div class="small text-muted">Hired: {{ emp.hire_date.strftime('%b %d, %Y') }}</div>
+                        <div class="small text-muted font-mono">Hired: {{ emp.hire_date.strftime('%b %d, %Y') }}</div>
                     </td>
                     <td>
                         <div><i class="bi bi-envelope me-1 text-muted"></i>{{ emp.email }}</div>
-                        <div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ emp.phone }}</div>
+                        <div class="small text-muted font-mono"><i class="bi bi-telephone me-1"></i>{{ emp.phone }}</div>
                     </td>
                     <td>{{ emp.department.name if emp.department else '—' }}</td>
                     <td>{{ emp.designation.title if emp.designation else '—' }}</td>
                     <td><span class="badge bg-secondary-subtle text-secondary">{{ emp.employment_type }}</span></td>
                     <td>
-                        <span class="badge {% if emp.status == 'Active' %}badge-active{% else %}badge-rejected{% endif %}">
-                            {{ emp.status }}
+                        {% if emp.status == 'Active' %}
+                        <span class="status-pill status-active">
+                            <span class="status-dot"></span>Active
                         </span>
+                        {% else %}
+                        <span class="status-pill status-rejected">
+                            <span class="status-dot"></span>{{ emp.status }}
+                        </span>
+                        {% endif %}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">

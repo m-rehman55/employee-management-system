@@ -4,99 +4,121 @@
 {% block page_title %}Executive Dashboard{% endblock %}
 
 {% block content %}
-<!-- Executive Metrics Cards Row -->
+<!-- Executive Metrics KPI Cards Row -->
 <div class="row g-3 mb-4">
-    <!-- Employees Metric -->
+    <!-- Total Workforce Metric -->
     <div class="col-sm-6 col-xl-3">
-        <div class="card metric-card h-100 p-3">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="metric-label">Employees</div>
-                    <div class="metric-value mt-1">{{ total_employees }}</div>
-                    <div class="small text-success mt-1"><i class="bi bi-person-check-fill me-1"></i>{{ active_employees }} Active</div>
-                </div>
-                <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-3">
-                    <i class="bi bi-people-fill fs-3"></i>
-                </div>
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Total Workforce</span>
+                <span class="stat-icon primary">
+                    <i class="bi bi-people"></i>
+                </span>
             </div>
-            <a href="{{ url_for('employees.list_employees') }}" class="stretched-link"></a>
+            <div class="stat-value">{{ total_employees }}</div>
+            <div class="stat-footer">
+                <span class="status-pill status-active">
+                    <span class="status-dot"></span>
+                    {{ active_employees }} Active
+                </span>
+                <span class="text-muted small">in organization</span>
+            </div>
+            <a href="{{ url_for('employees.list_employees') }}" class="stretched-link" aria-label="View Employees"></a>
         </div>
     </div>
 
     <!-- Departments Metric -->
     <div class="col-sm-6 col-xl-3">
-        <div class="card metric-card info h-100 p-3">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="metric-label">Departments</div>
-                    <div class="metric-value mt-1">{{ total_departments }}</div>
-                    <div class="small text-muted mt-1"><i class="bi bi-geo-alt-fill me-1"></i>Corporate Units</div>
-                </div>
-                <div class="p-3 bg-info bg-opacity-10 text-info rounded-3">
-                    <i class="bi bi-diagram-3-fill fs-3"></i>
-                </div>
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Departments</span>
+                <span class="stat-icon info">
+                    <i class="bi bi-diagram-3"></i>
+                </span>
             </div>
-            <a href="{{ url_for('departments.list_departments') }}" class="stretched-link"></a>
+            <div class="stat-value">{{ total_departments }}</div>
+            <div class="stat-footer">
+                <span class="text-muted small"><i class="bi bi-buildings me-1"></i>Active organizational units</span>
+            </div>
+            <a href="{{ url_for('departments.list_departments') }}" class="stretched-link" aria-label="View Departments"></a>
         </div>
     </div>
 
-    <!-- Leaves Metric -->
+    <!-- Pending Leaves Metric -->
     <div class="col-sm-6 col-xl-3">
-        <div class="card metric-card warning h-100 p-3">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="metric-label">Pending Leaves</div>
-                    <div class="metric-value mt-1">{{ pending_leaves }}</div>
-                    <div class="small text-warning mt-1"><i class="bi bi-hourglass-split me-1"></i>Requires Action</div>
-                </div>
-                <div class="p-3 bg-warning bg-opacity-10 text-warning rounded-3">
-                    <i class="bi bi-calendar-event-fill fs-3"></i>
-                </div>
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Leave Approvals</span>
+                <span class="stat-icon warning">
+                    <i class="bi bi-calendar-event"></i>
+                </span>
             </div>
-            <a href="{{ url_for('leaves.list_leaves', status='Pending') }}" class="stretched-link"></a>
+            <div class="stat-value">{{ pending_leaves }}</div>
+            <div class="stat-footer">
+                {% if pending_leaves > 0 %}
+                <span class="status-pill status-pending">
+                    <span class="status-dot"></span>
+                    Requires Review
+                </span>
+                {% else %}
+                <span class="status-pill status-active">
+                    <span class="status-dot"></span>
+                    All Clear
+                </span>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('leaves.list_leaves', status='Pending') }}" class="stretched-link" aria-label="View Pending Leaves"></a>
         </div>
     </div>
 
-    <!-- Payroll Disbursed Metric -->
+    <!-- Monthly Payroll Disbursed Metric -->
     <div class="col-sm-6 col-xl-3">
-        <div class="card metric-card success h-100 p-3">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="metric-label">Monthly Payroll</div>
-                    <div class="metric-value mt-1">Rs. {{ "{:,.0f}".format(total_payroll_disbursed) }}</div>
-                    <div class="small text-muted mt-1">{{ latest_period.period_name if latest_period else 'Cycle' }}</div>
-                </div>
-                <div class="p-3 bg-success bg-opacity-10 text-success rounded-3">
-                    <i class="bi bi-cash-coin fs-3"></i>
-                </div>
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Disbursed Payroll</span>
+                <span class="stat-icon success">
+                    <i class="bi bi-cash-stack"></i>
+                </span>
             </div>
-            <a href="{{ url_for('payroll.list_payroll') }}" class="stretched-link"></a>
+            <div class="stat-value font-mono">Rs. {{ "{:,.0f}".format(total_payroll_disbursed) }}</div>
+            <div class="stat-footer">
+                <span class="text-muted small"><i class="bi bi-calendar-check me-1"></i>{{ latest_period.period_name if latest_period else 'Current Cycle' }}</span>
+            </div>
+            <a href="{{ url_for('payroll.list_payroll') }}" class="stretched-link" aria-label="View Payroll"></a>
         </div>
     </div>
 </div>
 
-<!-- Quick Actions Banner -->
-<div class="card mb-4 bg-primary text-white border-0 shadow-sm">
-    <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div>
-            <h4 class="fw-bold mb-1">People operations at a glance</h4>
-            <p class="mb-0 text-white-50">Employees &bull; Departments &bull; Leave &bull; Attendance &bull; Payroll</p>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            {% if current_role in ['Administrator', 'HR Manager'] %}
-            <a href="{{ url_for('employees.add') }}" class="btn btn-light text-primary fw-semibold"><i class="bi bi-person-plus-fill me-1"></i>New Employee</a>
-            {% endif %}
-            {% if current_role == 'Administrator' %}
-            <form method="POST" action="{{ url_for('admin.backup') }}" class="d-inline">
-                <button class="btn btn-light text-primary fw-semibold" type="submit"><i class="bi bi-cloud-arrow-down me-1"></i>Backup Data</button>
-            </form>
-            {% endif %}
-            <a href="{{ url_for('leaves.add') }}" class="btn btn-outline-light fw-semibold"><i class="bi bi-calendar-plus me-1"></i>Apply Leave</a>
-            {% if current_role in ['Administrator', 'HR Manager'] %}
-            <a href="{{ url_for('attendance.add') }}" class="btn btn-outline-light fw-semibold"><i class="bi bi-clock me-1"></i>Mark Attendance</a>
-            <a href="{{ url_for('payroll.add') }}" class="btn btn-outline-light fw-semibold"><i class="bi bi-receipt me-1"></i>Generate Payslip</a>
-            {% endif %}
-        </div>
+<!-- Executive Workforce Action Bar -->
+<div class="action-hero-card mb-4">
+    <div>
+        <h5 class="fw-bold mb-1">Workforce Operations Command</h5>
+        <p class="text-muted small mb-0">Unified management across employees, departments, leave records, attendance, and payroll.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if current_role in ['Administrator', 'HR Manager'] %}
+        <a href="{{ url_for('employees.add') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus"></i>Add Employee
+        </a>
+        {% endif %}
+        {% if current_role == 'Administrator' %}
+        <form method="POST" action="{{ url_for('admin.backup') }}" class="d-inline">
+            <button class="btn btn-light btn-sm" type="submit">
+                <i class="bi bi-cloud-arrow-down"></i>Backup Database
+            </button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('leaves.add') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-calendar-plus"></i>Apply Leave
+        </a>
+        {% if current_role in ['Administrator', 'HR Manager'] %}
+        <a href="{{ url_for('attendance.add') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-clock"></i>Log Attendance
+        </a>
+        <a href="{{ url_for('payroll.add') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-receipt"></i>Generate Payslip
+        </a>
+        {% endif %}
     </div>
 </div>
 
@@ -107,35 +129,41 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="fw-bold"><i class="bi bi-people me-2 text-primary"></i>Recently Onboarded Employees</span>
-                <a href="{{ url_for('employees.list_employees') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                <a href="{{ url_for('employees.list_employees') }}" class="btn btn-sm btn-light">View Directory</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Code</th>
-                            <th>Employee Name</th>
+                            <th>Employee</th>
                             <th>Department</th>
                             <th>Status</th>
-                            <th class="text-end">Actions</th>
+                            <th class="text-end">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for emp in recent_employees %}
                         <tr>
-                            <td><span class="badge bg-light text-dark border">{{ emp.employee_code }}</span></td>
+                            <td><span class="code-pill">{{ emp.employee_code }}</span></td>
                             <td>
-                                <div class="fw-semibold">{{ emp.full_name }}</div>
-                                <div class="small text-muted">{{ emp.email }}</div>
+                                <div class="fw-semibold text-truncate" style="max-width: 180px;">{{ emp.full_name }}</div>
+                                <div class="small text-muted text-truncate" style="max-width: 180px;">{{ emp.email }}</div>
                             </td>
-                            <td>{{ emp.department.name if emp.department else 'Unassigned' }}</td>
+                            <td>{{ emp.department.name if emp.department else '—' }}</td>
                             <td>
-                                <span class="badge {% if emp.status == 'Active' %}badge-active{% else %}badge-rejected{% endif %}">
-                                    {{ emp.status }}
+                                {% if emp.status == 'Active' %}
+                                <span class="status-pill status-active">
+                                    <span class="status-dot"></span>Active
                                 </span>
+                                {% else %}
+                                <span class="status-pill status-rejected">
+                                    <span class="status-dot"></span>{{ emp.status }}
+                                </span>
+                                {% endif %}
                             </td>
                             <td class="text-end">
-                                <a href="{{ url_for('employees.detail', id=emp.id) }}" class="btn btn-sm btn-light border" title="View Profile">
+                                <a href="{{ url_for('employees.detail', id=emp.id) }}" class="btn btn-sm btn-light" title="View Profile">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>
@@ -156,7 +184,7 @@
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="fw-bold"><i class="bi bi-calendar-check me-2 text-warning"></i>Recent Leave Applications</span>
-                <a href="{{ url_for('leaves.list_leaves') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                <a href="{{ url_for('leaves.list_leaves') }}" class="btn btn-sm btn-light">View All</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -172,15 +200,25 @@
                         {% for req in recent_leaves %}
                         <tr>
                             <td>
-                                <div class="fw-semibold">{{ req.employee.full_name if req.employee else 'Unknown' }}</div>
+                                <div class="fw-semibold text-truncate" style="max-width: 140px;">{{ req.employee.full_name if req.employee else 'Unknown' }}</div>
                                 <div class="small text-muted">{{ req.start_date.strftime('%b %d') }} - {{ req.end_date.strftime('%b %d') }}</div>
                             </td>
-                            <td>{{ req.leave_type.code if req.leave_type else 'Leave' }}</td>
-                            <td><strong>{{ req.total_days }}</strong></td>
+                            <td><span class="code-pill">{{ req.leave_type.code if req.leave_type else 'LVE' }}</span></td>
+                            <td class="font-mono"><strong>{{ req.total_days }}</strong></td>
                             <td>
-                                <span class="badge {% if req.status == 'Approved' %}badge-approved{% elif req.status == 'Pending' %}badge-pending{% else %}badge-rejected{% endif %}">
-                                    {{ req.status }}
+                                {% if req.status == 'Approved' %}
+                                <span class="status-pill status-approved">
+                                    <span class="status-dot"></span>Approved
                                 </span>
+                                {% elif req.status == 'Pending' %}
+                                <span class="status-pill status-pending">
+                                    <span class="status-dot"></span>Pending
+                                </span>
+                                {% else %}
+                                <span class="status-pill status-rejected">
+                                    <span class="status-dot"></span>{{ req.status }}
+                                </span>
+                                {% endif %}
                             </td>
                         </tr>
                         {% else %}
@@ -198,8 +236,8 @@
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-building me-2 text-info"></i>Organizational Departments Summary</span>
-                <a href="{{ url_for('departments.list_departments') }}" class="btn btn-sm btn-outline-primary">Manage Departments</a>
+                <span class="fw-bold"><i class="bi bi-buildings me-2 text-info"></i>Organizational Departments Summary</span>
+                <a href="{{ url_for('departments.list_departments') }}" class="btn btn-sm btn-light">Manage Units</a>
             </div>
             <div class="card-body">
                 <div class="row g-3">
@@ -207,12 +245,12 @@
                     <div class="col-md-6 col-lg-3">
                         <div class="p-3 border rounded-3 bg-light">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge bg-primary">{{ dept.code }}</span>
-                                <span class="small text-muted">{{ dept.employees|length }} Members</span>
+                                <span class="code-pill">{{ dept.code }}</span>
+                                <span class="small text-muted">{{ dept.employees|length }} members</span>
                             </div>
                             <h6 class="fw-bold mb-1 text-truncate">{{ dept.name }}</h6>
-                            <div class="small text-muted mb-2">Manager: {{ dept.manager.full_name if dept.manager else 'None' }}</div>
-                            <div class="small fw-semibold text-secondary">Budget: Rs. {{ "{:,.0f}".format(dept.budget) }}</div>
+                            <div class="small text-muted mb-2 text-truncate">Manager: {{ dept.manager.full_name if dept.manager else 'Unassigned' }}</div>
+                            <div class="small fw-semibold text-secondary font-mono">Budget: Rs. {{ "{:,.0f}".format(dept.budget) }}</div>
                         </div>
                     </div>
                     {% else %}
@@ -224,4 +262,3 @@
     </div>
 </div>
 {% endblock %}
-

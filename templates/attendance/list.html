@@ -59,35 +59,49 @@
                 {% for r in records %}
                 <tr>
                     <td>
-                        <div class="fw-bold">{{ r.work_date.strftime('%b %d, %Y') }}</div>
+                        <div class="fw-bold font-mono">{{ r.work_date.strftime('%b %d, %Y') }}</div>
                         <div class="small text-muted">{{ r.work_date.strftime('%A') }}</div>
                     </td>
                     <td>
                         <div class="fw-semibold">{{ r.employee.full_name if r.employee else 'Unknown' }}</div>
-                        <div class="small text-muted">{{ r.employee.employee_code if r.employee else '' }}</div>
+                        <div class="small text-muted font-mono">{{ r.employee.employee_code if r.employee else '' }}</div>
                     </td>
                     <td>
-                        <span class="badge bg-light text-dark border">{{ r.shift.shift_name if r.shift else 'Default' }}</span>
+                        <span class="code-pill">{{ r.shift.shift_name if r.shift else 'Default' }}</span>
                     </td>
                     <td>
                         {% if r.check_in_time %}
-                            <span class="text-success fw-bold"><i class="bi bi-box-arrow-in-right me-1"></i>{{ r.check_in_time.strftime('%I:%M %p') }}</span>
+                            <span class="text-success fw-bold font-mono"><i class="bi bi-box-arrow-in-right me-1"></i>{{ r.check_in_time.strftime('%I:%M %p') }}</span>
                         {% else %}
                             <span class="text-muted">—</span>
                         {% endif %}
                     </td>
                     <td>
                         {% if r.check_out_time %}
-                            <span class="text-danger fw-bold"><i class="bi bi-box-arrow-right me-1"></i>{{ r.check_out_time.strftime('%I:%M %p') }}</span>
+                            <span class="text-danger fw-bold font-mono"><i class="bi bi-box-arrow-right me-1"></i>{{ r.check_out_time.strftime('%I:%M %p') }}</span>
                         {% else %}
                             <span class="text-muted">—</span>
                         {% endif %}
                     </td>
-                    <td><strong>{{ r.total_work_hours }}</strong> hrs</td>
+                    <td><strong class="font-mono">{{ r.total_work_hours }}</strong> hrs</td>
                     <td>
-                        <span class="badge {% if r.status == 'Present' %}badge-active{% elif r.status == 'Late' %}badge-pending{% elif r.status == 'Half-Day' %}badge-approved{% else %}badge-rejected{% endif %}">
-                            {{ r.status }}
+                        {% if r.status == 'Present' %}
+                        <span class="status-pill status-active">
+                            <span class="status-dot"></span>Present
                         </span>
+                        {% elif r.status == 'Late' %}
+                        <span class="status-pill status-pending">
+                            <span class="status-dot"></span>Late
+                        </span>
+                        {% elif r.status == 'Half-Day' %}
+                        <span class="status-pill status-approved">
+                            <span class="status-dot"></span>Half-Day
+                        </span>
+                        {% else %}
+                        <span class="status-pill status-rejected">
+                            <span class="status-dot"></span>{{ r.status }}
+                        </span>
+                        {% endif %}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">

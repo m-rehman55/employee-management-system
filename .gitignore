@@ -11,6 +11,7 @@ __pycache__/
 
 # Local SQLite databases (for test files)
 tests/test_persist.db
+instance/backups/
 
 # OS generated files
 .DS_Store

@@ -56,30 +56,40 @@
             <tbody>
                 {% for req in leave_requests %}
                 <tr>
-                    <td><span class="badge bg-light text-dark border">#{{ req.id }}</span></td>
+                    <td><span class="code-pill">#{{ req.id }}</span></td>
                     <td>
                         <div class="fw-bold">{{ req.employee.full_name if req.employee else 'Unknown' }}</div>
                         <div class="small text-muted">{{ req.employee.department.name if req.employee and req.employee.department else '' }}</div>
                     </td>
                     <td>
-                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
-                            {{ req.leave_type.name if req.leave_type else 'Leave' }}
+                        <span class="code-pill">
+                            {{ req.leave_type.code if req.leave_type else 'LVE' }}
                         </span>
                     </td>
                     <td>
-                        <div class="small fw-semibold">{{ req.start_date.strftime('%b %d, %Y') }}</div>
-                        <div class="small text-muted">to {{ req.end_date.strftime('%b %d, %Y') }}</div>
+                        <div class="small fw-semibold font-mono">{{ req.start_date.strftime('%b %d, %Y') }}</div>
+                        <div class="small text-muted font-mono">to {{ req.end_date.strftime('%b %d, %Y') }}</div>
                     </td>
-                    <td><strong class="fs-6">{{ req.total_days }}</strong> days</td>
+                    <td><strong class="font-mono">{{ req.total_days }}</strong> days</td>
                     <td>
                         <div class="small text-truncate" style="max-width: 200px;" title="{{ req.reason }}">
                             {{ req.reason }}
                         </div>
                     </td>
                     <td>
-                        <span class="badge {% if req.status == 'Approved' %}badge-approved{% elif req.status == 'Pending' %}badge-pending{% else %}badge-rejected{% endif %}">
-                            {{ req.status }}
+                        {% if req.status == 'Approved' %}
+                        <span class="status-pill status-approved">
+                            <span class="status-dot"></span>Approved
                         </span>
+                        {% elif req.status == 'Pending' %}
+                        <span class="status-pill status-pending">
+                            <span class="status-dot"></span>Pending
+                        </span>
+                        {% else %}
+                        <span class="status-pill status-rejected">
+                            <span class="status-dot"></span>{{ req.status }}
+                        </span>
+                        {% endif %}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">

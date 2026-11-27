@@ -62,25 +62,35 @@
             <tbody>
                 {% for r in records %}
                 <tr>
-                    <td><span class="badge bg-light text-dark border">#{{ r.id }}</span></td>
+                    <td><span class="code-pill">#{{ r.id }}</span></td>
                     <td>
                         <div class="fw-bold">{{ r.employee.full_name if r.employee else 'Unknown' }}</div>
-                        <div class="small text-muted">{{ r.employee.employee_code if r.employee else '' }}</div>
+                        <div class="small text-muted font-mono">{{ r.employee.employee_code if r.employee else '' }}</div>
                     </td>
                     <td>
                         <div class="small fw-semibold">{{ r.period.period_name if r.period else 'Period' }}</div>
                     </td>
-                    <td>Rs. {{ "{:,.0f}".format(r.basic_salary) }}</td>
-                    <td class="text-success">+ Rs. {{ "{:,.0f}".format(r.total_allowances) }}</td>
-                    <td class="fw-semibold">Rs. {{ "{:,.0f}".format(r.gross_salary) }}</td>
-                    <td class="text-danger">- Rs. {{ "{:,.0f}".format(r.total_deductions) }}</td>
-                    <td>
+                    <td class="font-mono">Rs. {{ "{:,.0f}".format(r.basic_salary) }}</td>
+                    <td class="text-success font-mono">+ Rs. {{ "{:,.0f}".format(r.total_allowances) }}</td>
+                    <td class="fw-semibold font-mono">Rs. {{ "{:,.0f}".format(r.gross_salary) }}</td>
+                    <td class="text-danger font-mono">- Rs. {{ "{:,.0f}".format(r.total_deductions) }}</td>
+                    <td class="font-mono">
                         <span class="fw-bold text-primary fs-6">Rs. {{ "{:,.0f}".format(r.net_salary) }}</span>
                     </td>
                     <td>
-                        <span class="badge {% if r.payment_status == 'Paid' %}badge-paid{% elif r.payment_status == 'Unpaid' %}badge-rejected{% else %}badge-pending{% endif %}">
-                            {{ r.payment_status }}
+                        {% if r.payment_status == 'Paid' %}
+                        <span class="status-pill status-paid">
+                            <span class="status-dot"></span>Paid
                         </span>
+                        {% elif r.payment_status == 'Unpaid' %}
+                        <span class="status-pill status-rejected">
+                            <span class="status-dot"></span>Unpaid
+                        </span>
+                        {% else %}
+                        <span class="status-pill status-pending">
+                            <span class="status-dot"></span>{{ r.payment_status }}
+                        </span>
+                        {% endif %}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">

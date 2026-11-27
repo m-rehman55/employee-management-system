@@ -35,9 +35,9 @@
             <p class="text-muted small mb-0">National Tax Number (NTN): 7182934-1</p>
         </div>
         <div class="text-end">
-            <span class="badge bg-light text-dark border fs-6 mb-1">PAYSLIP #{{ record.id }}</span>
+            <span class="payslip-header-badge mb-1 d-inline-block">PAYSLIP #{{ record.id }}</span>
             <div class="fw-bold">{{ record.period.period_name if record.period else 'Monthly Cycle' }}</div>
-            <div class="small text-muted">Disbursal Date: {{ record.payment_date.strftime('%b %d, %Y') if record.payment_date else 'Pending' }}</div>
+            <div class="small text-muted font-mono">Disbursal: {{ record.payment_date.strftime('%b %d, %Y') if record.payment_date else 'Pending' }}</div>
         </div>
     </div>
 
@@ -80,9 +80,19 @@
                 <tr>
                     <td class="text-muted">Payment Status:</td>
                     <td>
-                        <span class="badge {% if record.payment_status == 'Paid' %}badge-paid{% elif record.payment_status == 'Unpaid' %}badge-rejected{% else %}badge-pending{% endif %}">
-                            {{ record.payment_status }}
+                        {% if record.payment_status == 'Paid' %}
+                        <span class="status-pill status-paid">
+                            <span class="status-dot"></span>Paid
                         </span>
+                        {% elif record.payment_status == 'Unpaid' %}
+                        <span class="status-pill status-rejected">
+                            <span class="status-dot"></span>Unpaid
+                        </span>
+                        {% else %}
+                        <span class="status-pill status-pending">
+                            <span class="status-dot"></span>{{ record.payment_status }}
+                        </span>
+                        {% endif %}
                     </td>
                 </tr>
             </table>
@@ -98,17 +108,17 @@
                 <tbody>
                     <tr>
                         <td>Basic Pay</td>
-                        <td class="text-end fw-semibold">Rs. {{ "{:,.2f}".format(record.basic_salary) }}</td>
+                        <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.basic_salary) }}</td>
                     </tr>
                     <tr>
                         <td>Allowances (HRA, Conveyance, Med)</td>
-                        <td class="text-end fw-semibold">Rs. {{ "{:,.2f}".format(record.total_allowances) }}</td>
+                        <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.total_allowances) }}</td>
                     </tr>
                 </tbody>
                 <tfoot>
                     <tr class="fw-bold table-light">
                         <td>Gross Earnings:</td>
-                        <td class="text-end text-success">Rs. {{ "{:,.2f}".format(record.gross_salary) }}</td>
+                        <td class="text-end text-success font-mono">Rs. {{ "{:,.2f}".format(record.gross_salary) }}</td>
                     </tr>
                 </tfoot>
             </table>
@@ -121,13 +131,13 @@
                 <tbody>
                     <tr>
                         <td>Statutory & Tax Withholdings</td>
-                        <td class="text-end fw-semibold">Rs. {{ "{:,.2f}".format(record.total_deductions) }}</td>
+                        <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.total_deductions) }}</td>
                     </tr>
                 </tbody>
                 <tfoot>
                     <tr class="fw-bold table-light">
                         <td>Total Deductions:</td>
-                        <td class="text-end text-danger">Rs. {{ "{:,.2f}".format(record.total_deductions) }}</td>
+                        <td class="text-end text-danger font-mono">Rs. {{ "{:,.2f}".format(record.total_deductions) }}</td>
                     </tr>
                 </tfoot>
             </table>
@@ -137,10 +147,10 @@
     <!-- Net Salary Highlight Box -->
     <div class="p-3 bg-light rounded border text-center mb-4">
         <div class="text-muted small text-uppercase fw-bold">Net Take-Home Salary</div>
-        <div class="display-6 fw-bold text-primary my-1">
+        <div class="display-6 fw-bold text-primary my-1 font-mono">
             Rs. {{ "{:,.2f}".format(record.net_salary) }}
         </div>
-        <div class="small text-muted">Amount Disbursed in PKR (Pakistani Rupees)</div>
+        <div class="small text-muted">Official Remuneration Disbursed in PKR</div>
     </div>
 
     <!-- Signatures -->

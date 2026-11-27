@@ -13,93 +13,110 @@
     <!-- Custom Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block styles %}{% endblock %}
+
+    <!-- Anti-FOUC Theme Initialization Script -->
+    <script>
+        (function () {
+            var cookieMatch = document.cookie.match(/(?:^|; )app_theme=([^;]*)/);
+            var savedTheme = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var isDark = savedTheme === 'dark' || (!savedTheme && prefersDark) || (savedTheme === 'auto' && prefersDark);
+            if (isDark) {
+                document.documentElement.classList.add('theme-dark');
+            } else {
+                document.documentElement.classList.remove('theme-dark');
+            }
+        })();
+    </script>
 </head>
 <body class="theme-{{ app_theme }}">
-<script>
-    (function () {
-        var body = document.body;
-        var systemDark = window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (body.classList.contains('theme-auto') && systemDark) {
-            body.classList.add('theme-dark');
-        }
-    }());
-</script>
 
 {% if is_logged_in %}
 <div class="d-flex">
-    <!-- Reusable Sidebar Navigation -->
-    <nav class="sidebar d-flex flex-column flex-shrink-0">
+    <!-- Quiet Enterprise Sidebar Navigation -->
+    <nav class="sidebar d-flex flex-column flex-shrink-0" aria-label="Main Navigation">
         <div class="brand">
-            <i class="bi bi-building-fill-gear text-primary"></i>
+            <span class="brand-badge"><i class="bi bi-layers-half"></i></span>
             <span>Apex EMS</span>
         </div>
 
-        <ul class="nav nav-pills flex-column mb-auto pt-3">
+        <div class="sidebar-heading">Core</div>
+        <ul class="nav flex-column mb-1">
             <li class="nav-item">
                 <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('dashboard.') %}active{% endif %}">
-                    <i class="bi bi-speedometer2"></i>
+                    <i class="bi bi-grid-1x2"></i>
                     <span>Dashboard</span>
                 </a>
             </li>
+        </ul>
+
+        <div class="sidebar-heading">Workforce</div>
+        <ul class="nav flex-column mb-1">
             <li class="nav-item">
                 <a href="{{ url_for('employees.list_employees') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('employees.') %}active{% endif %}">
-                    <i class="bi bi-people-fill"></i>
+                    <i class="bi bi-people"></i>
                     <span>Employees</span>
                 </a>
             </li>
             <li class="nav-item">
                 <a href="{{ url_for('departments.list_departments') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('departments.') %}active{% endif %}">
-                    <i class="bi bi-diagram-3-fill"></i>
+                    <i class="bi bi-diagram-3"></i>
                     <span>Departments</span>
                 </a>
             </li>
+        </ul>
+
+        <div class="sidebar-heading">Operations</div>
+        <ul class="nav flex-column mb-auto">
             <li class="nav-item">
                 <a href="{{ url_for('leaves.list_leaves') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('leaves.') %}active{% endif %}">
-                    <i class="bi bi-calendar-check-fill"></i>
+                    <i class="bi bi-calendar-check"></i>
                     <span>Leaves</span>
                 </a>
             </li>
             <li class="nav-item">
                 <a href="{{ url_for('attendance.list_attendance') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('attendance.') %}active{% endif %}">
-                    <i class="bi bi-clock-history"></i>
+                    <i class="bi bi-clock"></i>
                     <span>Attendance</span>
                 </a>
             </li>
             <li class="nav-item">
                 <a href="{{ url_for('payroll.list_payroll') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('payroll.') %}active{% endif %}">
-                    <i class="bi bi-cash-stack"></i>
+                    <i class="bi bi-receipt"></i>
                     <span>Payroll</span>
                 </a>
             </li>
         </ul>
 
-        <div class="p-3 border-top border-secondary border-opacity-25 text-secondary small">
-            <div><i class="bi bi-shield-check text-success"></i> <strong>Secure workspace</strong></div>
-            <div class="text-truncate mt-1">Signed in as <span class="text-white">{{ current_user_name }}</span></div>
-            <div class="badge bg-secondary mt-1">{{ current_role }}</div>
+        <!-- Sidebar User Footer -->
+        <div class="sidebar-footer">
+            <div class="sidebar-user-card">
+                <div class="status-dot" style="background-color: #10b981;"></div>
+                <div class="overflow-hidden" style="flex: 1; min-width: 0;">
+                    <div class="text-truncate fw-semibold text-white" style="font-size: 0.8125rem;">{{ current_user_name }}</div>
+                    <div class="text-truncate text-muted" style="font-size: 0.72rem;">{{ current_role }}</div>
+                </div>
+            </div>
         </div>
     </nav>
 
     <!-- Main Content Wrapper -->
     <div class="main-wrapper">
         <!-- Reusable Top Navigation Bar -->
-        <header class="top-navbar d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-2">
-                <h5 class="mb-0 fw-semibold">{% block page_title %}Dashboard{% endblock %}</h5>
+        <header class="top-navbar">
+            <div class="d-flex align-items-center gap-3">
+                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
             </div>
             <div class="d-flex align-items-center gap-3">
-                <!-- Theme preference -->
-                <a href="{{ url_for('dashboard.toggle_theme') }}" id="theme-toggle-btn" class="btn btn-sm btn-outline-secondary" title="Toggle Theme Cookie">
-                    {% if app_theme == 'dark' %}
-                        <i class="bi bi-sun-fill text-warning"></i> <span>Light</span>
-                    {% else %}
-                        <i class="bi bi-moon-stars-fill"></i> <span>Dark</span>
-                    {% endif %}
-                </a>
+                <!-- Theme Toggle Button -->
+                <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" aria-label="Toggle theme mode" title="Toggle Light / Dark mode">
+                    <i class="bi {% if app_theme == 'dark' %}bi-sun-fill text-warning{% else %}bi-moon-stars-fill{% endif %}"></i>
+                    <span id="theme-toggle-text">{% if app_theme == 'dark' %}Light{% else %}Dark{% endif %}</span>
+                </button>
 
+                <!-- User Dropdown Menu -->
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-light border dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                    <button class="btn btn-sm btn-light border dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="bi bi-person-circle fs-6"></i>
                         <span>{{ current_user_name }}</span>
                     </button>
@@ -147,14 +164,23 @@
         </div>
 
         <!-- Footer -->
-        <footer class="mt-auto py-3 bg-white border-top text-center text-muted small">
-            <div class="container-fluid">
-                <span>Apex EMS &bull; People operations workspace</span>
+        <footer class="mt-auto py-3 text-center small">
+            <div class="container-fluid d-flex justify-content-between align-items-center flex-wrap gap-2 px-4">
+                <span>Apex EMS &bull; Enterprise People Operations Workspace</span>
+                <span>Web Engineering (CSE601330) &bull; 45 Database Models Verified</span>
             </div>
         </footer>
     </div>
 </div>
 {% else %}
+    <!-- Floating Theme Switcher on Authentication Screens -->
+    <div class="position-fixed top-0 end-0 p-3" style="z-index: 1050;">
+        <button type="button" id="theme-toggle-btn-auth" class="btn-theme-toggle" aria-label="Toggle theme mode" title="Toggle Light / Dark mode">
+            <i class="bi {% if app_theme == 'dark' %}bi-sun-fill text-warning{% else %}bi-moon-stars-fill{% endif %}"></i>
+            <span>{% if app_theme == 'dark' %}Light{% else %}Dark{% endif %}</span>
+        </button>
+    </div>
+
     <!-- Simplified Layout for Non-Authenticated Screens (Login) -->
     <div class="container py-5">
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -162,7 +188,7 @@
                 <div class="row justify-content-center">
                     <div class="col-md-6">
                         {% for category, message in messages %}
-                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show shadow-sm" role="alert">
                                 {{ message }}
                                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                             </div>
@@ -183,4 +209,3 @@
 {% block scripts %}{% endblock %}
 </body>
 </html>
-

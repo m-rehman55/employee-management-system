@@ -1,11 +1,16 @@
 /**
- * static/js/main.js - Interactive helpers for Employee Management System.
+ * static/js/main.js - Apex Enterprise Employee Management System (EMS)
+ * High-performance client interactions:
+ * - CSRF token injection
+ * - Instant zero-flicker theme toggle with server cookie synchronization
+ * - Confirmation dialogs for irreversible mutations
+ * - Flash alert auto-dismissal
  */
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Add the server-issued CSRF token to every same-origin state-changing form.
+    // 1. Auto-inject server-issued CSRF token into all mutation forms
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-    if (csrfMeta) {
+    if (csrfMeta && csrfMeta.content) {
         document.querySelectorAll('form').forEach(function (form) {
             const method = (form.getAttribute('method') || 'GET').toUpperCase();
             if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !form.querySelector('[name="_csrf_token"]')) {
@@ -18,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 1. Auto-dismiss flash alerts after 5 seconds
+    // 2. Auto-dismiss flash notification alerts after 5 seconds
     const alerts = document.querySelectorAll('.alert-dismissible');
     alerts.forEach(function (alert) {
         setTimeout(function () {
@@ -29,7 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 5000);
     });
 
-    // 2. Safe Delete Confirmation Handler
+    // 3. Safe Delete Confirmation Handler
     const deleteButtons = document.querySelectorAll('[data-confirm-delete]');
     deleteButtons.forEach(function (button) {
         button.addEventListener('click', function (e) {
@@ -42,54 +47,82 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 3. Theme system: follow OS preference until the user chooses an override.
-    const themeBtn = document.getElementById('theme-toggle-btn');
-    const body = document.body;
-    const systemTheme = window.matchMedia
-        ? window.matchMedia('(prefers-color-scheme: dark)')
-        : null;
+    // 4. Instant Zero-Flicker Theme Engine
+    const themeButtons = document.querySelectorAll('#theme-toggle-btn, #theme-toggle-btn-auth, [data-theme-toggle]');
+    const systemTheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-    function systemIsDark() {
-        return systemTheme ? systemTheme.matches : false;
+    function isCurrentlyDark() {
+        return document.documentElement.classList.contains('theme-dark') ||
+               document.body.classList.contains('theme-dark');
     }
 
-    function effectiveDark() {
-        return body.classList.contains('theme-dark') ||
-            (body.classList.contains('theme-auto') && systemIsDark());
-    }
-
-    function updateThemeButton() {
-        if (!themeBtn) {
-            return;
-        }
-        const dark = effectiveDark();
-        themeBtn.innerHTML = dark
-            ? '<i class="bi bi-sun-fill text-warning"></i> <span>Light</span>'
-            : '<i class="bi bi-moon-stars-fill"></i> <span>Dark</span>';
-        themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    }
-
-    if (themeBtn) {
-        updateThemeButton();
-        themeBtn.addEventListener('click', function (e) {
-            e.preventDefault();
-            const newTheme = effectiveDark() ? 'light' : 'dark';
-
-            body.classList.remove('theme-auto', 'theme-light', 'theme-dark');
-            body.classList.add('theme-' + newTheme);
-            document.cookie = 'app_theme=' + newTheme + '; path=/; max-age=' +
-                (365 * 24 * 60 * 60) + '; SameSite=Lax';
-            updateThemeButton();
+    function renderThemeButtons(dark) {
+        themeButtons.forEach(function (btn) {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            if (icon) {
+                icon.className = dark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill';
+            }
+            if (text) {
+                text.textContent = dark ? 'Light' : 'Dark';
+            }
+            btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
         });
     }
 
+    function applyTheme(themeName) {
+        const dark = (themeName === 'dark');
+        if (dark) {
+            document.documentElement.classList.add('theme-dark');
+            document.body.classList.add('theme-dark');
+            document.body.classList.remove('theme-light', 'theme-auto');
+        } else {
+            document.documentElement.classList.remove('theme-dark');
+            document.body.classList.remove('theme-dark', 'theme-auto');
+            document.body.classList.add('theme-light');
+        }
+
+        // 1. Synchronize direct cookie for subsequent page renders
+        document.cookie = 'app_theme=' + themeName + '; path=/; max-age=' + (365 * 24 * 60 * 60) + '; SameSite=Lax';
+
+        // 2. Synchronize server session in background (non-blocking)
+        try {
+            fetch('/toggle-theme', {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            }).catch(function (err) {
+                // Fail-safe: cookie already updated directly
+                console.debug('Background theme sync status:', err);
+            });
+        } catch (e) {
+            // Ignore offline errors
+        }
+
+        renderThemeButtons(dark);
+    }
+
+    // Initialize toggle button state on mount
+    renderThemeButtons(isCurrentlyDark());
+
+    // Bind click events on all theme toggles
+    themeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            const nextTheme = isCurrentlyDark() ? 'light' : 'dark';
+            applyTheme(nextTheme);
+        });
+    });
+
+    // Listen for OS scheme adjustments
     if (systemTheme && systemTheme.addEventListener) {
         systemTheme.addEventListener('change', function (event) {
-            if (body.classList.contains('theme-auto')) {
-                body.classList.toggle('theme-dark', event.matches);
-                updateThemeButton();
+            const hasManualCookie = document.cookie.includes('app_theme=');
+            if (!hasManualCookie) {
+                applyTheme(event.matches ? 'dark' : 'light');
             }
         });
     }
 });
-

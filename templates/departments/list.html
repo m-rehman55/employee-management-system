@@ -48,7 +48,7 @@
             <tbody>
                 {% for dept in departments %}
                 <tr>
-                    <td><span class="badge bg-primary fs-6">{{ dept.code }}</span></td>
+                    <td><span class="code-pill">{{ dept.code }}</span></td>
                     <td>
                         <div class="fw-bold">{{ dept.name }}</div>
                         <div class="small text-muted text-truncate" style="max-width: 260px;">{{ dept.description or 'No description' }}</div>
@@ -62,16 +62,22 @@
                             <span class="text-muted fst-italic">Unassigned</span>
                         {% endif %}
                     </td>
-                    <td class="fw-bold text-secondary">Rs. {{ "{:,.0f}".format(dept.budget) }}</td>
+                    <td class="fw-bold text-secondary font-mono">Rs. {{ "{:,.0f}".format(dept.budget) }}</td>
                     <td>
-                        <span class="badge bg-secondary-subtle text-secondary px-3 py-2 fw-semibold">
-                            <i class="bi bi-people-fill me-1"></i>{{ dept.employees|length }}
+                        <span class="code-pill">
+                            <i class="bi bi-people me-1"></i>{{ dept.employees|length }}
                         </span>
                     </td>
                     <td>
-                        <span class="badge {% if dept.is_active %}badge-active{% else %}badge-rejected{% endif %}">
-                            {{ 'Active' if dept.is_active else 'Inactive' }}
+                        {% if dept.is_active %}
+                        <span class="status-pill status-active">
+                            <span class="status-dot"></span>Active
                         </span>
+                        {% else %}
+                        <span class="status-pill status-rejected">
+                            <span class="status-dot"></span>Inactive
+                        </span>
+                        {% endif %}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
