@@ -17,14 +17,19 @@
     <!-- Anti-FOUC Theme Initialization Script -->
     <script>
         (function () {
+            var localTheme = null;
+            try { localTheme = localStorage.getItem('app_theme'); } catch (e) {}
             var cookieMatch = document.cookie.match(/(?:^|; )app_theme=([^;]*)/);
-            var savedTheme = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+            var cookieTheme = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+            var savedTheme = localTheme || cookieTheme;
             var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            var isDark = savedTheme === 'dark' || (!savedTheme && prefersDark) || (savedTheme === 'auto' && prefersDark);
+            var isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
             if (isDark) {
                 document.documentElement.classList.add('theme-dark');
+                document.documentElement.classList.remove('theme-light');
             } else {
                 document.documentElement.classList.remove('theme-dark');
+                document.documentElement.classList.add('theme-light');
             }
         })();
     </script>

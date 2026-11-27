@@ -96,10 +96,14 @@ def index():
 
 @dashboard_bp.route('/toggle-theme')
 def toggle_theme():
-    """Toggles UI theme cookie between light and dark."""
+    """Toggles or explicitly sets UI theme cookie between light and dark."""
     try:
-        current_theme = request.cookies.get('app_theme', 'light')
-        new_theme = 'dark' if current_theme == 'light' else 'light'
+        requested_theme = request.args.get('theme')
+        if requested_theme in {'light', 'dark'}:
+            new_theme = requested_theme
+        else:
+            current_theme = request.cookies.get('app_theme', 'light')
+            new_theme = 'dark' if current_theme == 'light' else 'light'
 
         # If requested via AJAX or API fetch, return JSON directly
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:

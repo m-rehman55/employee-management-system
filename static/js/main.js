@@ -74,27 +74,33 @@ document.addEventListener('DOMContentLoaded', function () {
         const dark = (themeName === 'dark');
         if (dark) {
             document.documentElement.classList.add('theme-dark');
+            document.documentElement.classList.remove('theme-light');
             document.body.classList.add('theme-dark');
             document.body.classList.remove('theme-light', 'theme-auto');
         } else {
             document.documentElement.classList.remove('theme-dark');
+            document.documentElement.classList.add('theme-light');
             document.body.classList.remove('theme-dark', 'theme-auto');
             document.body.classList.add('theme-light');
         }
 
-        // 1. Synchronize direct cookie for subsequent page renders
+        // 1. Synchronize localStorage for instant client hydration
+        try {
+            localStorage.setItem('app_theme', themeName);
+        } catch (e) {}
+
+        // 2. Synchronize direct cookie for subsequent page renders
         document.cookie = 'app_theme=' + themeName + '; path=/; max-age=' + (365 * 24 * 60 * 60) + '; SameSite=Lax';
 
-        // 2. Synchronize server session in background (non-blocking)
+        // 3. Synchronize server session in background with explicit target theme
         try {
-            fetch('/toggle-theme', {
+            fetch('/toggle-theme?theme=' + encodeURIComponent(themeName), {
                 method: 'GET',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 }
             }).catch(function (err) {
-                // Fail-safe: cookie already updated directly
                 console.debug('Background theme sync status:', err);
             });
         } catch (e) {
@@ -102,6 +108,25 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         renderThemeButtons(dark);
+    }
+
+    // Enforce initial DOM consistency with saved theme on mount
+    let initialSaved = null;
+    try { initialSaved = localStorage.getItem('app_theme'); } catch (e) {}
+    if (!initialSaved) {
+        const cMatch = document.cookie.match(/(?:^|; )app_theme=([^;]*)/);
+        initialSaved = cMatch ? decodeURIComponent(cMatch[1]) : null;
+    }
+    if (initialSaved === 'light') {
+        document.documentElement.classList.remove('theme-dark');
+        document.documentElement.classList.add('theme-light');
+        document.body.classList.remove('theme-dark', 'theme-auto');
+        document.body.classList.add('theme-light');
+    } else if (initialSaved === 'dark') {
+        document.documentElement.classList.add('theme-dark');
+        document.documentElement.classList.remove('theme-light');
+        document.body.classList.add('theme-dark');
+        document.body.classList.remove('theme-light', 'theme-auto');
     }
 
     // Initialize toggle button state on mount
@@ -116,11 +141,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Listen for OS scheme adjustments
+    // Listen for OS scheme adjustments only if user hasn't explicitly set a preference
     if (systemTheme && systemTheme.addEventListener) {
         systemTheme.addEventListener('change', function (event) {
-            const hasManualCookie = document.cookie.includes('app_theme=');
-            if (!hasManualCookie) {
+            const hasLocal = localStorage.getItem('app_theme');
+            const hasCookie = document.cookie.includes('app_theme=');
+            if (!hasLocal && !hasCookie) {
                 applyTheme(event.matches ? 'dark' : 'light');
             }
         });
