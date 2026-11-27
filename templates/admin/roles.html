@@ -1,0 +1,528 @@
+{% extends "base.html" %}
+
+{% block title %}Roles & Access Control — Apex EMS{% endblock %}
+{% block page_title %}Role & Access Management{% endblock %}
+
+{% block content %}
+<!-- Header Profile Summary Bento Card -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="code-pill fs-6"><i class="bi bi-shield-check text-primary me-1"></i>RBAC & Governance</span>
+                    <h3 class="fw-bold mb-0">Role & Access Control Center</h3>
+                </div>
+                <p class="text-muted mt-2 mb-0 small">
+                    Manage enterprise Role-Based Access Control (RBAC) permissions, system login provisioning, and organizational job titles.
+                </p>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addRoleModal">
+                    <i class="bi bi-plus-circle me-1"></i>Add System Role
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                    <i class="bi bi-person-plus me-1"></i>Provision User Account
+                </button>
+                <button type="button" class="btn btn-light btn-sm border" data-bs-toggle="modal" data-bs-target="#addDesignationModal">
+                    <i class="bi bi-briefcase me-1"></i>New Job Title
+                </button>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <!-- 3-Column Bento Metric Summary Cards -->
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label">System Access Roles (RBAC)</div>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <span class="fw-bold fs-4 text-primary font-mono">{{ roles|length }}</span>
+                        <span class="small text-muted">Configured Roles</span>
+                    </div>
+                    <div class="small text-muted mt-1">Administrator &bull; HR Manager &bull; Employee &bull; Custom</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label">Provisioned System Users</div>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <span class="fw-bold fs-4 text-success font-mono">{{ users|length }}</span>
+                        <span class="small text-muted">Active Logins</span>
+                    </div>
+                    <div class="small text-muted mt-1">Authenticated system operators and self-service staff</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label">Organizational Job Titles</div>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <span class="fw-bold fs-4 text-secondary font-mono">{{ designations|length }}</span>
+                        <span class="small text-muted">Job Designations</span>
+                    </div>
+                    <div class="small text-muted mt-1">Departmental career positions and compensation pay bands</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs Container -->
+<ul class="nav nav-pills mb-3 gap-2" id="roleTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" id="rbac-tab" data-bs-toggle="pill" data-bs-target="#rbac-panel" type="button" role="tab" aria-selected="true">
+            <i class="bi bi-shield-lock me-1"></i>System Roles & Permissions ({{ roles|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="users-tab" data-bs-toggle="pill" data-bs-target="#users-panel" type="button" role="tab" aria-selected="false">
+            <i class="bi bi-people me-1"></i>User Accounts & Assigned Roles ({{ users|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="designations-tab" data-bs-toggle="pill" data-bs-target="#designations-panel" type="button" role="tab" aria-selected="false">
+            <i class="bi bi-briefcase me-1"></i>Job Titles / Designations ({{ designations|length }})
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="roleTabsContent">
+    <!-- TAB 1: SYSTEM ROLES -->
+    <div class="tab-pane fade show active" id="rbac-panel" role="tabpanel">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-key-fill text-primary me-2"></i>Configured System Access Roles</span>
+                <span class="badge bg-light text-muted border font-mono">{{ roles|length }} Defined</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 200px;">Role Name</th>
+                            <th>Description & Access Scope</th>
+                            <th class="text-nowrap" style="width: 140px;">Assigned Users</th>
+                            <th style="width: 150px;">Security Tier</th>
+                            <th class="text-end" style="width: 110px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for role in roles %}
+                        <tr>
+                            <td>
+                                {% if role.role_name == 'Administrator' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle fs-6 px-2.5 py-1">
+                                        <i class="bi bi-shield-fill-exclamation me-1"></i>{{ role.role_name }}
+                                    </span>
+                                {% elif role.role_name == 'HR Manager' %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6 px-2.5 py-1">
+                                        <i class="bi bi-person-badge-fill me-1"></i>{{ role.role_name }}
+                                    </span>
+                                {% elif role.role_name == 'Employee' %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-6 px-2.5 py-1">
+                                        <i class="bi bi-person me-1"></i>{{ role.role_name }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle fs-6 px-2.5 py-1">
+                                        <i class="bi bi-gear-fill me-1"></i>{{ role.role_name }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="text-dark">{{ role.description or 'No scope documentation provided.' }}</div>
+                            </td>
+                            <td>
+                                <span class="code-pill">
+                                    <i class="bi bi-person-check me-1"></i>{{ role.users|length }} user{{ 's' if role.users|length != 1 else '' }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if role.role_name in ['Administrator', 'HR Manager', 'Employee'] %}
+                                    <span class="status-pill status-approved">
+                                        <span class="status-dot"></span>Core Protected
+                                    </span>
+                                {% else %}
+                                    <span class="status-pill status-active">
+                                        <span class="status-dot"></span>Custom Role
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-light border" title="Edit Role" data-bs-toggle="modal" data-bs-target="#editRoleModal{{ role.id }}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    {% if role.role_name not in ['Administrator', 'HR Manager', 'Employee'] and role.users|length == 0 %}
+                                    <form method="POST" action="{{ url_for('admin.delete_role', id=role.id) }}" style="display:inline;">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-light border text-danger" title="Delete Custom Role"
+                                                data-confirm-delete data-item-name="{{ role.role_name }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: USER ACCOUNTS & ASSIGNED ROLES -->
+    <div class="tab-pane fade" id="users-panel" role="tabpanel">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-people-fill text-primary me-2"></i>System User Logins & Assigned Permissions</span>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                    <i class="bi bi-person-plus me-1"></i>Provision User
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Linked Employee</th>
+                            <th>Assigned Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th class="text-end" style="width: 130px;">Change Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if u.employee %}
+                                        <img src="{{ u.employee.avatar_url }}" alt="{{ u.username }}" class="rounded-circle border" style="width: 32px; height: 32px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                            <i class="bi bi-person-fill"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <div class="fw-bold font-mono">{{ u.username }}</div>
+                                        <div class="small text-muted font-mono">User ID: #{{ u.id }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if u.employee %}
+                                    <div class="fw-semibold">{{ u.employee.full_name }}</div>
+                                    <div class="small text-muted">{{ u.employee.designation.title if u.employee.designation else 'Staff' }} &bull; {{ u.employee.department.name if u.employee.department else 'General' }}</div>
+                                {% else %}
+                                    <span class="badge bg-light text-muted border">System Service Account</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.role.role_name == 'Administrator' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                                        <i class="bi bi-shield-fill-exclamation me-1"></i>Administrator
+                                    </span>
+                                {% elif u.role.role_name == 'HR Manager' %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                        <i class="bi bi-person-badge-fill me-1"></i>HR Manager
+                                    </span>
+                                {% elif u.role.role_name == 'Employee' %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
+                                        <i class="bi bi-person me-1"></i>Employee
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                        <i class="bi bi-gear-fill me-1"></i>{{ u.role.role_name }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.is_active %}
+                                    <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
+                                {% else %}
+                                    <span class="status-pill status-rejected"><span class="status-dot"></span>Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="font-mono small">
+                                {{ u.last_login.strftime('%b %d, %Y %I:%M %p') if u.last_login else 'Never' }}
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-light border text-primary" data-bs-toggle="modal" data-bs-target="#changeUserRoleModal{{ u.id }}">
+                                    <i class="bi bi-arrow-left-right me-1"></i>Switch
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: ORGANIZATIONAL JOB DESIGNATIONS -->
+    <div class="tab-pane fade" id="designations-panel" role="tabpanel">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-briefcase-fill text-primary me-2"></i>Organizational Job Titles & Pay Bands</span>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addDesignationModal">
+                    <i class="bi bi-plus-circle me-1"></i>Add Job Title
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 110px;">Job Code</th>
+                            <th>Job Title / Designation</th>
+                            <th>Department</th>
+                            <th class="text-nowrap">Pay Band (Min &ndash; Max)</th>
+                            <th class="text-nowrap">Incumbents</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for desig in designations %}
+                        <tr>
+                            <td><span class="code-pill">{{ desig.job_code }}</span></td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ desig.title }}</div>
+                                <div class="small text-muted text-truncate" style="max-width: 280px;">{{ desig.description or 'No description' }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    <i class="bi bi-diagram-3 me-1 text-primary"></i>{{ desig.department.name if desig.department else 'Unassigned' }}
+                                </span>
+                            </td>
+                            <td class="font-mono small fw-semibold text-secondary text-nowrap">
+                                Rs. {{ "{:,.0f}".format(desig.min_salary) }} &ndash; Rs. {{ "{:,.0f}".format(desig.max_salary) }}
+                            </td>
+                            <td>
+                                <span class="code-pill">
+                                    <i class="bi bi-people me-1"></i>{{ desig.employees|length }} staff
+                                </span>
+                            </td>
+                            <td>
+                                {% if desig.is_active %}
+                                    <span class="status-pill status-active"><span class="status-dot"></span>Active</span>
+                                {% else %}
+                                    <span class="status-pill status-rejected"><span class="status-dot"></span>Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODALS                                                                    -->
+<!-- ========================================================================= -->
+
+<!-- Modal: Add System Role -->
+<div class="modal fade" id="addRoleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.add_role') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-plus text-primary me-2"></i>Create New System Role</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Define a new Role-Based Access Control (RBAC) role to organize user permissions.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Role Name <span class="text-danger">*</span></label>
+                        <input type="text" name="role_name" class="form-control" placeholder="e.g. Department Manager, Auditor, Finance Lead" required>
+                        <div class="form-text small">Must be unique and descriptive.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description & Access Scope</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Explain the responsibilities and permission scope of this role..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Save System Role</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Provision User Account -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.create_user') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus text-primary me-2"></i>Provision System User Login</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Create credentials for an employee to access the enterprise platform.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Link to Employee</label>
+                        <select name="employee_id" class="form-select">
+                            <option value="">-- Standalone Service Account --</option>
+                            {% for emp in available_employees %}
+                            <option value="{{ emp.id }}">{{ emp.full_name }} ({{ emp.employee_code }}) &bull; {{ emp.department.name if emp.department else 'General' }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text small">Select an active staff member who currently lacks a system login.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Username <span class="text-danger">*</span></label>
+                        <input type="text" name="username" class="form-control font-mono" placeholder="e.g. bilal_ahmed" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Temporary Password <span class="text-danger">*</span></label>
+                        <input type="password" name="password" class="form-control font-mono" placeholder="Enter secure password" required minlength="6">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Assign System Role <span class="text-danger">*</span></label>
+                        <select name="role_id" class="form-select" required>
+                            <option value="">-- Choose Role --</option>
+                            {% for r in roles %}
+                            <option value="{{ r.id }}" {% if r.role_name == 'Employee' %}selected{% endif %}>{{ r.role_name }} &bull; {{ r.description }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Provision Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Job Designation -->
+<div class="modal fade" id="addDesignationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.add_designation') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-briefcase text-primary me-2"></i>Add Organizational Job Title</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Define a company job position, linked department, and salary compensation band.</p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label fw-semibold">Job Title / Designation <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" placeholder="e.g. Marketing Lead, DevOps Engineer" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Job Code <span class="text-danger">*</span></label>
+                            <input type="text" name="job_code" class="form-control font-mono text-uppercase" placeholder="e.g. MKT-01" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
+                        <select name="department_id" class="form-select" required>
+                            <option value="">-- Select Department --</option>
+                            {% for d in departments %}
+                            <option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Min Monthly Salary (Rs.)</label>
+                            <input type="number" name="min_salary" class="form-control font-mono" placeholder="80000" min="0" step="5000">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Max Monthly Salary (Rs.)</label>
+                            <input type="number" name="max_salary" class="form-control font-mono" placeholder="150000" min="0" step="5000">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Job Summary</label>
+                        <textarea name="description" class="form-control" rows="2" placeholder="Key responsibilities and technical expectations..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Create Job Title</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Per-Role Edit Modals -->
+{% for role in roles %}
+<div class="modal fade" id="editRoleModal{{ role.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.edit_role', id=role.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square text-primary me-2"></i>Edit Role: {{ role.role_name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Role Name</label>
+                        <input type="text" name="role_name" class="form-control" value="{{ role.role_name }}"
+                               {% if role.role_name in ['Administrator', 'HR Manager', 'Employee'] %}readonly{% endif %}>
+                        {% if role.role_name in ['Administrator', 'HR Manager', 'Employee'] %}
+                        <div class="form-text small text-muted">Core role identifier is locked to prevent security drift.</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description & Scope</label>
+                        <textarea name="description" class="form-control" rows="3">{{ role.description or '' }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Update Role</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Dynamic Per-User Role Change Modals -->
+{% for u in users %}
+<div class="modal fade" id="changeUserRoleModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.change_user_role', id=u.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-arrow-left-right text-primary me-2"></i>Change Role: {{ u.username }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Reassign access level for <strong>{{ u.username }}</strong> ({{ u.employee.full_name if u.employee else 'Standalone' }}).</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select New Role</label>
+                        <select name="role_id" class="form-select" required>
+                            {% for r in roles %}
+                            <option value="{{ r.id }}" {% if r.id == u.role_id %}selected{% endif %}>{{ r.role_name }} &bull; {{ r.description }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Confirm Role Change</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% endblock %}
