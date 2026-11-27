@@ -4,11 +4,60 @@
 {% block page_title %}Payroll Management{% endblock %}
 
 {% block content %}
-<div class="card mb-4">
-    <div class="card-body">
+<!-- Executive Payroll Analytics KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body p-3">
+                <div class="stat-label"><i class="bi bi-cash-stack text-success me-1"></i>Total Disbursed (Paid)</div>
+                <div class="fw-bold fs-4 text-success mt-1 font-mono">
+                    Rs. {{ "{:,.0f}".format(total_disbursed) }}
+                </div>
+                <div class="small text-muted mt-0.5">{{ paid_count }} salary record(s) settled</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body p-3">
+                <div class="stat-label"><i class="bi bi-hourglass-split text-danger me-1"></i>Pending / Unpaid</div>
+                <div class="fw-bold fs-4 text-danger mt-1 font-mono">
+                    Rs. {{ "{:,.0f}".format(total_unpaid) }}
+                </div>
+                <div class="small text-muted mt-0.5">{{ unpaid_count }} salary record(s) outstanding</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body p-3">
+                <div class="stat-label"><i class="bi bi-people text-primary me-1"></i>Settlement Status</div>
+                <div class="fw-bold fs-4 text-primary mt-1 font-mono">
+                    {{ paid_count }} / {{ records|length }}
+                </div>
+                <div class="small text-muted mt-0.5">Employees paid in this filter</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body p-3">
+                <div class="stat-label"><i class="bi bi-calendar3 text-info me-1"></i>Available Cycles</div>
+                <div class="fw-bold fs-4 text-info mt-1 font-mono">
+                    {{ periods|length }} Months
+                </div>
+                <div class="small text-muted mt-0.5">Historical payroll periods</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Controls & Filters Bar -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body p-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <form method="GET" action="{{ url_for('payroll.list_payroll') }}" class="d-flex flex-wrap align-items-center gap-2">
-                <select name="period_id" class="form-select" style="min-width: 220px;" onchange="this.form.submit()">
+                <select name="period_id" class="form-select form-select-sm" style="min-width: 220px;" onchange="this.form.submit()">
                     <option value="">All Payroll Cycles</option>
                     {% for p in periods %}
                         <option value="{{ p.id }}" {% if selected_period_id == p.id|string %}selected{% endif %}>
@@ -17,45 +66,54 @@
                     {% endfor %}
                 </select>
 
-                <select name="status" class="form-select" style="min-width: 160px;" onchange="this.form.submit()">
+                <select name="status" class="form-select form-select-sm" style="min-width: 150px;" onchange="this.form.submit()">
                     <option value="">All Statuses</option>
-                    <option value="Paid" {% if selected_status == 'Paid' %}selected{% endif %}>Paid</option>
-                    <option value="Unpaid" {% if selected_status == 'Unpaid' %}selected{% endif %}>Unpaid</option>
-                    <option value="Pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Paid" {% if selected_status == 'Paid' %}selected{% endif %}>Paid Only</option>
+                    <option value="Unpaid" {% if selected_status == 'Unpaid' %}selected{% endif %}>Unpaid Only</option>
+                    <option value="Pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending Only</option>
                 </select>
 
-                <button type="submit" class="btn btn-secondary">Filter</button>
+                <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
                 {% if selected_period_id or selected_status %}
-                    <a href="{{ url_for('payroll.list_payroll') }}" class="btn btn-outline-secondary">Clear</a>
+                    <a href="{{ url_for('payroll.list_payroll') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
                 {% endif %}
             </form>
 
             {% if current_role in ['Administrator', 'HR Manager'] %}
-            <a href="{{ url_for('payroll.add') }}" class="btn btn-primary fw-semibold">
-                <i class="bi bi-receipt me-1"></i>Generate New Payslip
-            </a>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newPeriodModal">
+                    <i class="bi bi-calendar-plus me-1"></i>New Month Cycle
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#runBatchModal">
+                    <i class="bi bi-lightning-charge-fill me-1"></i>Process Monthly Batch
+                </button>
+                <a href="{{ url_for('payroll.add') }}" class="btn btn-light btn-sm border">
+                    <i class="bi bi-plus-lg me-1"></i>Custom Payslip
+                </a>
+            </div>
             {% endif %}
         </div>
     </div>
 </div>
 
-<div class="card">
+<!-- Payslips Table -->
+<div class="card shadow-sm">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-cash-stack text-primary me-2"></i>Issued Payslips ({{ records|length }})</span>
+        <span class="fw-bold"><i class="bi bi-cash-stack text-primary me-2"></i>Issued Salary Payslips ({{ records|length }})</span>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
                     <th>Slip #</th>
-                    <th>Employee Name</th>
+                    <th>Employee</th>
                     <th>Payroll Cycle</th>
                     <th>Basic Pay</th>
                     <th>Allowances</th>
                     <th>Gross Pay</th>
                     <th>Deductions</th>
                     <th>Net Salary</th>
-                    <th>Status</th>
+                    <th>Payment Status</th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
@@ -69,6 +127,7 @@
                     </td>
                     <td>
                         <div class="small fw-semibold">{{ r.period.period_name if r.period else 'Period' }}</div>
+                        <div class="small text-muted font-mono">{{ r.payment_date.strftime('%b %d, %Y') if r.payment_date else 'Not Disbursed' }}</div>
                     </td>
                     <td class="font-mono">Rs. {{ "{:,.0f}".format(r.basic_salary) }}</td>
                     <td class="text-success font-mono">+ Rs. {{ "{:,.0f}".format(r.total_allowances) }}</td>
@@ -79,7 +138,7 @@
                     </td>
                     <td>
                         {% if r.payment_status == 'Paid' %}
-                        <span class="status-pill status-paid">
+                        <span class="status-pill status-approved">
                             <span class="status-dot"></span>Paid
                         </span>
                         {% elif r.payment_status == 'Unpaid' %}
@@ -88,24 +147,40 @@
                         </span>
                         {% else %}
                         <span class="status-pill status-pending">
-                            <span class="status-dot"></span>{{ r.payment_status }}
+                            <span class="status-dot"></span>Pending
                         </span>
                         {% endif %}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <a href="{{ url_for('payroll.detail', id=r.id) }}" class="btn btn-light border" title="View Payslip">
+                            {% if current_role in ['Administrator', 'HR Manager'] %}
+                            <form method="POST" action="{{ url_for('payroll.toggle_status', id=r.id) }}" style="display:inline;">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                {% if r.payment_status == 'Paid' %}
+                                <button type="submit" class="btn btn-light border text-warning" title="Mark as Unpaid">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </button>
+                                {% else %}
+                                <button type="submit" class="btn btn-light border text-success" title="Mark as Paid">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                </button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+                            <a href="{{ url_for('payroll.detail', id=r.id) }}" class="btn btn-light border" title="View / Print Official Payslip">
                                 <i class="bi bi-printer"></i>
                             </a>
-                            {% if current_role in ['Administrator', 'HR Manager'] %}<a href="{{ url_for('payroll.edit', id=r.id) }}" class="btn btn-light border" title="Edit">
+                            {% if current_role in ['Administrator', 'HR Manager'] %}
+                            <a href="{{ url_for('payroll.edit', id=r.id) }}" class="btn btn-light border" title="Edit Salary Structure">
                                 <i class="bi bi-pencil"></i>
                             </a>
                             <form method="POST" action="{{ url_for('payroll.delete', id=r.id) }}" style="display:inline;">
-                                <button type="submit" class="btn btn-light border text-danger" title="Delete"
+                                <button type="submit" class="btn btn-light border text-danger" title="Delete Payslip"
                                         data-confirm-delete data-item-name="Payslip #{{ r.id }} for {{ r.employee.full_name if r.employee else 'Employee' }}">
                                     <i class="bi bi-trash"></i>
                                 </button>
-                            </form>{% endif %}
+                            </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>
@@ -114,9 +189,11 @@
                     <td colspan="10" class="text-center py-5 text-muted">
                         <i class="bi bi-cash-coin display-4 d-block mb-3 text-secondary"></i>
                         <h5>No payslips found</h5>
-                        <p class="small">Generate a payslip for an employee's monthly wage cycle.</p>
+                        <p class="small">Generate a payslip or run monthly batch processing for active employees.</p>
                         {% if current_role in ['Administrator', 'HR Manager'] %}
-                        <a href="{{ url_for('payroll.add') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Generate Payslip</a>
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#runBatchModal">
+                            <i class="bi bi-lightning-charge-fill me-1"></i>Process Monthly Batch
+                        </button>
                         {% endif %}
                     </td>
                 </tr>
@@ -125,5 +202,87 @@
         </table>
     </div>
 </div>
+
+{% if current_role in ['Administrator', 'HR Manager'] %}
+<!-- Modal: New Month Payroll Cycle -->
+<div class="modal fade" id="newPeriodModal" tabindex="-1" aria-labelledby="newPeriodModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('payroll.create_period') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="newPeriodModalLabel"><i class="bi bi-calendar-plus text-primary me-2"></i>Create New Payroll Cycle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Cycle Name</label>
+                        <input type="text" name="period_name" class="form-control" placeholder="e.g. November 2026 Payroll Cycle" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Month (1 - 12)</label>
+                            <input type="number" name="period_month" class="form-control" min="1" max="12" value="11" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Year</label>
+                            <input type="number" name="period_year" class="form-control" min="2020" max="2035" value="2026" required>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Start Date</label>
+                            <input type="date" name="start_date" class="form-control" value="2026-11-01" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">End Date</label>
+                            <input type="date" name="end_date" class="form-control" value="2026-11-30" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Create Cycle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Process Monthly Batch Payroll -->
+<div class="modal fade" id="runBatchModal" tabindex="-1" aria-labelledby="runBatchModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('payroll.run_batch') }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="runBatchModalLabel"><i class="bi bi-lightning-charge-fill text-primary me-2"></i>Process Monthly Batch Payroll</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        This operation automatically generates itemized payslips for all active employees for the selected month using their configured salary structures and allowances.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Target Payroll Cycle</label>
+                        <select name="payroll_period_id" class="form-select" required>
+                            {% for p in periods %}
+                            <option value="{{ p.id }}">{{ p.period_name }} ({{ p.status }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="alert alert-info py-2 small mb-0">
+                        <i class="bi bi-info-circle me-1"></i>Employees who already have a payslip in this period will not be duplicated.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-play-fill me-1"></i>Generate Payslips</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
