@@ -43,25 +43,24 @@ def index():
     recent_attendance = AttendanceRecord.query.order_by(AttendanceRecord.id.desc()).limit(5).all()
     departments = Department.query.all()
 
-    # 5. Visual Analytics Computations
-    dept_labels = [d.name for d in departments]
-    dept_counts = [len(d.employees) for d in departments]
+    # 5. Visual Analytics Metrics (Database-driven for Chart.js)
+    dept_names = [d.name for d in departments]
+    dept_headcounts = [len(d.employees) for d in departments]
+    dept_budgets = [float(d.budget) for d in departments]
 
-    present_count = AttendanceRecord.query.filter_by(status='Present').count()
-    late_count = AttendanceRecord.query.filter_by(status='Late').count()
-    half_day_count = AttendanceRecord.query.filter_by(status='Half-Day').count()
-    absent_count = AttendanceRecord.query.filter_by(status='Absent').count()
+    approved_leaves = LeaveRequest.query.filter_by(status='Approved').count()
+    rejected_leaves = LeaveRequest.query.filter_by(status='Rejected').count()
+    present_records = AttendanceRecord.query.filter(AttendanceRecord.status.in_(['Present', 'Half-Day'])).count()
+    late_records = AttendanceRecord.query.filter_by(status='Late').count()
+    absent_records = AttendanceRecord.query.filter_by(status='Absent').count()
 
-    periods = PayrollPeriod.query.order_by(PayrollPeriod.start_date.asc()).limit(6).all()
-    payroll_labels = [p.period_name for p in periods]
-    payroll_trend = []
-    for p in periods:
-        p_records = PayrollRecord.query.filter_by(payroll_period_id=p.id).all()
-        payroll_trend.append(round(sum(float(r.net_salary) for r in p_records), 2))
-
-    total_punches = present_count + late_count + half_day_count + absent_count
-    attendance_rate = round((present_count / total_punches * 100), 1) if total_punches else 100.0
-    active_rate = round((active_employees / total_employees * 100), 1) if total_employees else 100.0
+    payroll_basic = 0
+    payroll_allowances = 0
+    payroll_deductions = 0
+    if latest_period:
+        payroll_basic = sum(float(r.basic_salary) for r in payroll_records)
+        payroll_allowances = sum(float(r.total_allowances) for r in payroll_records)
+        payroll_deductions = sum(float(r.total_deductions) for r in payroll_records)
 
     # Demonstrate reading theme cookie (e.g. light/dark)
     current_theme = request.cookies.get('app_theme')
@@ -81,17 +80,18 @@ def index():
         recent_leaves=recent_leaves,
         recent_attendance=recent_attendance,
         departments=departments,
-        dept_labels=dept_labels,
-        dept_counts=dept_counts,
-        present_count=present_count,
-        late_count=late_count,
-        half_day_count=half_day_count,
-        absent_count=absent_count,
-        payroll_labels=payroll_labels,
-        payroll_trend=payroll_trend,
-        attendance_rate=attendance_rate,
-        active_rate=active_rate,
-        current_theme=current_theme
+        current_theme=current_theme,
+        dept_names=dept_names,
+        dept_headcounts=dept_headcounts,
+        dept_budgets=dept_budgets,
+        approved_leaves=approved_leaves,
+        rejected_leaves=rejected_leaves,
+        present_records=present_records,
+        late_records=late_records,
+        absent_records=absent_records,
+        payroll_basic=payroll_basic,
+        payroll_allowances=payroll_allowances,
+        payroll_deductions=payroll_deductions
     )
 
 @dashboard_bp.route('/toggle-theme')

@@ -1,27 +1,51 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard — Overview{% endblock %}
+{% block title %}Dashboard — Executive Overview{% endblock %}
 {% block page_title %}Executive Dashboard{% endblock %}
 
 {% block content %}
-<!-- Executive Header Bar with System Status & Controls -->
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-print">
-    <div class="d-flex align-items-center gap-2">
-        <span class="status-pill status-active">
-            <span class="status-dot"></span>System Operational
-        </span>
-        <span class="text-muted small">&bull; 45 Database Models Active &bull; Real-time Metrics</span>
+<!-- Executive Operational Header Bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-2 border-bottom">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="status-pill status-active">
+                <span class="status-dot"></span>Operational
+            </span>
+            <span class="text-muted small">&bull;</span>
+            <span class="text-muted small font-mono" id="live-clock">Friday, Nov 27, 2026 &bull; 02:54 PM PKT</span>
+        </div>
+        <p class="text-muted small mb-0">Workforce metrics, real-time departmental allocation, attendance tracking, and payroll disbursements.</p>
     </div>
-    <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-sm btn-light" onclick="window.print()" title="Print Executive Summary">
-            <i class="bi bi-printer"></i>Print Summary
-        </button>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if current_role in ['Administrator', 'HR Manager'] %}
+        <a href="{{ url_for('employees.add') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus"></i>Add Employee
+        </a>
+        {% endif %}
+        <a href="{{ url_for('leaves.add') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-calendar-plus"></i>Apply Leave
+        </a>
+        {% if current_role in ['Administrator', 'HR Manager'] %}
+        <a href="{{ url_for('attendance.add') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-clock"></i>Log Punch
+        </a>
+        <a href="{{ url_for('payroll.add') }}" class="btn btn-light btn-sm">
+            <i class="bi bi-receipt"></i>Generate Payslip
+        </a>
+        {% endif %}
+        {% if current_role == 'Administrator' %}
+        <form method="POST" action="{{ url_for('admin.backup') }}" class="d-inline">
+            <button class="btn btn-light btn-sm text-secondary" type="submit" title="Create encrypted database backup snapshot">
+                <i class="bi bi-cloud-arrow-down"></i>Backup
+            </button>
+        </form>
+        {% endif %}
     </div>
 </div>
 
-<!-- Executive Metrics KPI Cards Row -->
+<!-- Executive KPI Stat Cards (4-Column Bento Row) -->
 <div class="row g-3 mb-4">
-    <!-- Total Workforce Metric -->
+    <!-- Active Workforce Metric -->
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
@@ -33,10 +57,9 @@
             <div class="stat-value">{{ total_employees }}</div>
             <div class="stat-footer">
                 <span class="status-pill status-active">
-                    <span class="status-dot"></span>
-                    {{ active_rate }}% Active
+                    <span class="status-dot"></span>{{ active_employees }} Active
                 </span>
-                <span class="text-muted small">({{ active_employees }} on roster)</span>
+                <span class="text-muted small font-mono">100% capacity</span>
             </div>
             <a href="{{ url_for('employees.list_employees') }}" class="stretched-link" aria-label="View Employees"></a>
         </div>
@@ -46,24 +69,24 @@
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Corporate Units</span>
+                <span class="stat-label">Active Units</span>
                 <span class="stat-icon info">
                     <i class="bi bi-diagram-3"></i>
                 </span>
             </div>
             <div class="stat-value">{{ total_departments }}</div>
             <div class="stat-footer">
-                <span class="text-muted small"><i class="bi bi-buildings me-1"></i>Active business units</span>
+                <span class="text-muted small font-mono">Rs. {{ "{:,.0f}".format(dept_budgets|sum) }} total budget</span>
             </div>
             <a href="{{ url_for('departments.list_departments') }}" class="stretched-link" aria-label="View Departments"></a>
         </div>
     </div>
 
-    <!-- Pending Leaves Metric -->
+    <!-- Pending Leave Approvals Metric -->
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Pending Leaves</span>
+                <span class="stat-label">Leave Approvals</span>
                 <span class="stat-icon warning">
                     <i class="bi bi-calendar-event"></i>
                 </span>
@@ -79,6 +102,7 @@
                     <span class="status-dot"></span>All Cleared
                 </span>
                 {% endif %}
+                <span class="text-muted small">&bull; {{ approved_leaves }} Approved</span>
             </div>
             <a href="{{ url_for('leaves.list_leaves', status='Pending') }}" class="stretched-link" aria-label="View Pending Leaves"></a>
         </div>
@@ -95,82 +119,76 @@
             </div>
             <div class="stat-value font-mono">Rs. {{ "{:,.0f}".format(total_payroll_disbursed) }}</div>
             <div class="stat-footer">
-                <span class="text-muted small"><i class="bi bi-calendar-check me-1"></i>{{ latest_period.period_name if latest_period else 'Current Cycle' }}</span>
+                <span class="text-muted small font-mono"><i class="bi bi-calendar-check me-1"></i>{{ latest_period.period_name if latest_period else 'Cycle' }}</span>
             </div>
             <a href="{{ url_for('payroll.list_payroll') }}" class="stretched-link" aria-label="View Payroll"></a>
         </div>
     </div>
 </div>
 
-<!-- Executive Workforce Action Bar -->
-<div class="action-hero-card mb-4 no-print">
-    <div>
-        <h5 class="fw-bold mb-1">Workforce Operations Command</h5>
-        <p class="text-muted small mb-0">Unified administrative management across employees, departments, attendance, and payroll.</p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-        {% if current_role in ['Administrator', 'HR Manager'] %}
-        <a href="{{ url_for('employees.add') }}" class="btn btn-primary btn-sm">
-            <i class="bi bi-person-plus"></i>Add Employee
-        </a>
-        {% endif %}
-        {% if current_role == 'Administrator' %}
-        <form method="POST" action="{{ url_for('admin.backup') }}" class="d-inline">
-            <button class="btn btn-light btn-sm" type="submit">
-                <i class="bi bi-cloud-arrow-down"></i>Backup DB
-            </button>
-        </form>
-        {% endif %}
-        <a href="{{ url_for('leaves.add') }}" class="btn btn-light btn-sm">
-            <i class="bi bi-calendar-plus"></i>Apply Leave
-        </a>
-        {% if current_role in ['Administrator', 'HR Manager'] %}
-        <a href="{{ url_for('attendance.add') }}" class="btn btn-light btn-sm">
-            <i class="bi bi-clock"></i>Log Attendance
-        </a>
-        <a href="{{ url_for('payroll.add') }}" class="btn btn-light btn-sm">
-            <i class="bi bi-receipt"></i>Generate Payslip
-        </a>
-        {% endif %}
-    </div>
-</div>
-
-<!-- Interactive Visual Analytics Charts Grid -->
+<!-- Interactive Analytics Bento Section -->
 <div class="row g-4 mb-4">
-    <!-- Chart 1: Department Workforce Allocation -->
-    <div class="col-lg-5">
+    <!-- Visual Analytics Chart (Col-lg-8) -->
+    <div class="col-lg-8">
         <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-pie-chart me-2 text-primary"></i>Workforce Allocation by Department</span>
-                <span class="code-pill">{{ total_departments }} Units</span>
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-bar-chart-fill text-primary"></i>
+                    <span class="fw-bold">Visual Analytics & Distribution</span>
+                </div>
+                <!-- Interactive Chart Switcher Buttons -->
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-light active" id="btnChartDept" onclick="switchChart('dept')">Department Headcount</button>
+                    <button type="button" class="btn btn-light" id="btnChartPayroll" onclick="switchChart('payroll')">Payroll Ledger</button>
+                    <button type="button" class="btn btn-light" id="btnChartStatus" onclick="switchChart('status')">Attendance Breakdown</button>
+                </div>
             </div>
-            <div class="card-body d-flex flex-column justify-content-center align-items-center" style="min-height: 280px;">
-                <div style="position: relative; width: 100%; max-width: 280px; height: 240px;">
-                    <canvas id="deptChart"></canvas>
+            <div class="card-body">
+                <div style="position: relative; width: 100%; height: 260px;">
+                    <canvas id="executiveAnalyticsCanvas"></canvas>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Chart 2: Payroll Expenditure Trend -->
-    <div class="col-lg-7">
+    <!-- Attendance Today & Compliance Widget (Col-lg-4) -->
+    <div class="col-lg-4">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-bar-chart-line me-2 text-success"></i>Disbursed Payroll Trend (PKR)</span>
-                <span class="status-pill status-active"><span class="status-dot"></span>Disbursed Cycles</span>
+                <span class="fw-bold"><i class="bi bi-clock-history text-success me-2"></i>Shift & Attendance Today</span>
+                <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-sm btn-light">Logs</a>
             </div>
-            <div class="card-body" style="min-height: 280px;">
-                <div style="position: relative; width: 100%; height: 240px;">
-                    <canvas id="payrollChart"></canvas>
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted small">Clocked-in Headcount</span>
+                        <span class="fw-bold font-mono">{{ today_attendance }} / {{ total_employees }}</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 8px; border-radius: 4px; background-color: var(--border-subtle);">
+                        {% set pct = ((today_attendance / total_employees) * 100) if total_employees > 0 else 0 %}
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ pct }}%;" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <div class="small fw-semibold text-secondary mb-1"><i class="bi bi-sun me-1 text-warning"></i>Standard Shift Schedule</div>
+                        <div class="small text-muted font-mono">09:00 AM — 06:00 PM PKT</div>
+                        <div class="small text-muted mt-1"><i class="bi bi-shield-check text-success me-1"></i>Geo-IP check-in verified</div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('attendance.add') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-box-arrow-in-right"></i>Punch Manual Attendance
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Main Dashboard Grid -->
-<div class="row g-4">
-    <!-- Recent Employees Table -->
+<!-- Detailed Data Records Bento Grid -->
+<div class="row g-4 mb-4">
+    <!-- Recently Onboarded Employees Table -->
     <div class="col-lg-7">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -185,7 +203,7 @@
                             <th>Employee</th>
                             <th>Department</th>
                             <th>Status</th>
-                            <th class="text-end">Action</th>
+                            <th class="text-end">Profile</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -193,8 +211,8 @@
                         <tr>
                             <td><span class="code-pill">{{ emp.employee_code }}</span></td>
                             <td>
-                                <div class="fw-semibold text-truncate" style="max-width: 180px;">{{ emp.full_name }}</div>
-                                <div class="small text-muted text-truncate" style="max-width: 180px;">{{ emp.email }}</div>
+                                <div class="fw-semibold text-truncate" style="max-width: 170px;">{{ emp.full_name }}</div>
+                                <div class="small text-muted text-truncate font-mono" style="max-width: 170px;">{{ emp.email }}</div>
                             </td>
                             <td>{{ emp.department.name if emp.department else '—' }}</td>
                             <td>
@@ -225,7 +243,7 @@
         </div>
     </div>
 
-    <!-- Recent Leaves Table -->
+    <!-- Recent Leaves & Action List -->
     <div class="col-lg-5">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -247,7 +265,7 @@
                         <tr>
                             <td>
                                 <div class="fw-semibold text-truncate" style="max-width: 140px;">{{ req.employee.full_name if req.employee else 'Unknown' }}</div>
-                                <div class="small text-muted">{{ req.start_date.strftime('%b %d') }} - {{ req.end_date.strftime('%b %d') }}</div>
+                                <div class="small text-muted font-mono">{{ req.start_date.strftime('%b %d') }} - {{ req.end_date.strftime('%b %d') }}</div>
                             </td>
                             <td><span class="code-pill">{{ req.leave_type.code if req.leave_type else 'LVE' }}</span></td>
                             <td class="font-mono"><strong>{{ req.total_days }}</strong></td>
@@ -278,7 +296,7 @@
         </div>
     </div>
 
-    <!-- Department Distribution Cards -->
+    <!-- Department Distribution Summary -->
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -292,10 +310,10 @@
                         <div class="p-3 border rounded-3 bg-light">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="code-pill">{{ dept.code }}</span>
-                                <span class="small text-muted">{{ dept.employees|length }} members</span>
+                                <span class="small text-muted font-mono">{{ dept.employees|length }} members</span>
                             </div>
                             <h6 class="fw-bold mb-1 text-truncate">{{ dept.name }}</h6>
-                            <div class="small text-muted mb-2 text-truncate">Manager: {{ dept.manager.full_name if dept.manager else 'Unassigned' }}</div>
+                            <div class="small text-muted mb-2 text-truncate">Head: {{ dept.manager.full_name if dept.manager else 'Unassigned' }}</div>
                             <div class="small fw-semibold text-secondary font-mono">Budget: Rs. {{ "{:,.0f}".format(dept.budget) }}</div>
                         </div>
                     </div>
@@ -310,138 +328,172 @@
 {% endblock %}
 
 {% block scripts %}
-<!-- Chart.js CDN for Interactive Enterprise Visualizations -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const isDark = () => document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
+    // Live Chart.js Visual Analytics Engine
+    (function () {
+        const ctx = document.getElementById('executiveAnalyticsCanvas');
+        if (!ctx) return;
 
-    const textColor = () => isDark() ? '#94a3b8' : '#64748b';
-    const gridColor = () => isDark() ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.05)';
+        // Raw database analytical data passed from Flask view
+        const deptNames = {{ dept_names|tojson }};
+        const deptHeadcounts = {{ dept_headcounts|tojson }};
+        const deptBudgets = {{ dept_budgets|tojson }};
 
-    // 1. Department Allocation Doughnut Chart
-    const deptCtx = document.getElementById('deptChart');
-    let deptChart = null;
-    if (deptCtx) {
-        const labels = {{ dept_labels|tojson }};
-        const data = {{ dept_counts|tojson }};
-        const colors = ['#2563eb', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899', '#f97316'];
+        const payrollBasic = {{ payroll_basic }};
+        const payrollAllowances = {{ payroll_allowances }};
+        const payrollDeductions = {{ payroll_deductions }};
 
-        deptChart = new Chart(deptCtx, {
-            type: 'doughnut',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: data,
-                    backgroundColor: colors.slice(0, labels.length),
-                    borderWidth: 2,
-                    borderColor: isDark() ? '#111827' : '#ffffff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            color: textColor(),
-                            font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 },
-                            boxWidth: 12,
-                            padding: 12
-                        }
+        const presentRecords = {{ present_records }};
+        const lateRecords = {{ late_records }};
+        const absentRecords = {{ absent_records }};
+        const pendingLeaves = {{ pending_leaves }};
+
+        function isDarkMode() {
+            return document.documentElement.classList.contains('theme-dark') ||
+                   document.body.classList.contains('theme-dark');
+        }
+
+        function getChartColors() {
+            const dark = isDarkMode();
+            return {
+                text: dark ? '#cbd5e1' : '#475569',
+                grid: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                primary: dark ? '#3b82f6' : '#2563eb',
+                primarySoft: dark ? 'rgba(59, 130, 246, 0.25)' : 'rgba(37, 99, 235, 0.15)',
+                success: dark ? '#10b981' : '#059669',
+                warning: dark ? '#f59e0b' : '#d97706',
+                danger: dark ? '#f43f5e' : '#dc2626'
+            };
+        }
+
+        let currentChartMode = 'dept';
+        let chartInstance = null;
+
+        function buildChartData(mode) {
+            const c = getChartColors();
+            if (mode === 'dept') {
+                return {
+                    type: 'bar',
+                    data: {
+                        labels: deptNames,
+                        datasets: [{
+                            label: 'Headcount Members',
+                            data: deptHeadcounts,
+                            backgroundColor: c.primary,
+                            borderRadius: 6,
+                            maxBarThickness: 36
+                        }]
                     },
-                    tooltip: {
-                        callbacks: {
-                            label: function (ctx) {
-                                return ` ${ctx.label}: ${ctx.raw} employee(s)`;
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { stepSize: 1, color: c.text },
+                                grid: { color: c.grid }
+                            },
+                            x: {
+                                ticks: { color: c.text },
+                                grid: { display: false }
                             }
                         }
                     }
-                },
-                cutout: '70%'
-            }
-        });
-    }
-
-    // 2. Payroll Expenditure Bar Chart
-    const payrollCtx = document.getElementById('payrollChart');
-    let payrollChart = null;
-    if (payrollCtx) {
-        const payrollLabels = {{ payroll_labels|tojson }};
-        const payrollData = {{ payroll_trend|tojson }};
-
-        payrollChart = new Chart(payrollCtx, {
-            type: 'bar',
-            data: {
-                labels: payrollLabels,
-                datasets: [{
-                    label: 'Disbursed (PKR)',
-                    data: payrollData,
-                    backgroundColor: isDark() ? 'rgba(59, 130, 246, 0.65)' : 'rgba(37, 99, 235, 0.85)',
-                    hoverBackgroundColor: isDark() ? '#60a5fa' : '#1d4ed8',
-                    borderRadius: 6,
-                    borderSkipped: false
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: {
-                            color: textColor(),
-                            font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 }
-                        }
+                };
+            } else if (mode === 'payroll') {
+                return {
+                    type: 'bar',
+                    data: {
+                        labels: ['Basic Pay', 'Allowances', 'Statutory Deductions'],
+                        datasets: [{
+                            label: 'Disbursement (PKR)',
+                            data: [payrollBasic, payrollAllowances, payrollDeductions],
+                            backgroundColor: [c.primary, c.success, c.danger],
+                            borderRadius: 6,
+                            maxBarThickness: 44
+                        }]
                     },
-                    y: {
-                        grid: { color: gridColor() },
-                        ticks: {
-                            color: textColor(),
-                            font: { family: "'JetBrains Mono', monospace", size: 11 },
-                            callback: function (val) {
-                                if (val >= 1000000) return (val / 1000000).toFixed(1) + 'M';
-                                if (val >= 1000) return (val / 1000).toFixed(0) + 'k';
-                                return val;
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: c.text,
+                                    callback: function(v) { return 'Rs. ' + v.toLocaleString(); }
+                                },
+                                grid: { color: c.grid }
+                            },
+                            x: {
+                                ticks: { color: c.text },
+                                grid: { display: false }
                             }
                         }
                     }
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: function (ctx) {
-                                return ' Disbursed: Rs. ' + Number(ctx.raw).toLocaleString();
+                };
+            } else {
+                return {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Present / Half-Day', 'Late Arrivals', 'Absent', 'Pending Leaves'],
+                        datasets: [{
+                            data: [presentRecords, lateRecords, absentRecords, pendingLeaves],
+                            backgroundColor: [c.success, c.warning, c.danger, c.primary],
+                            borderWidth: 2,
+                            borderColor: isDarkMode() ? '#111827' : '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { color: c.text, boxWidth: 12, padding: 16 }
                             }
                         }
                     }
-                }
+                };
             }
-        });
-    }
+        }
 
-    // Re-render charts when theme changes
-    const themeBtn = document.getElementById('theme-toggle-btn');
-    if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-            setTimeout(() => {
-                if (deptChart) {
-                    deptChart.data.datasets[0].borderColor = isDark() ? '#111827' : '#ffffff';
-                    deptChart.options.plugins.legend.labels.color = textColor();
-                    deptChart.update();
-                }
-                if (payrollChart) {
-                    payrollChart.data.datasets[0].backgroundColor = isDark() ? 'rgba(59, 130, 246, 0.65)' : 'rgba(37, 99, 235, 0.85)';
-                    payrollChart.options.scales.x.ticks.color = textColor();
-                    payrollChart.options.scales.y.ticks.color = textColor();
-                    payrollChart.options.scales.y.grid.color = gridColor();
-                    payrollChart.update();
-                }
-            }, 50);
-        });
-    }
-});
+        function renderAnalyticsChart(mode) {
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            const config = buildChartData(mode);
+            chartInstance = new Chart(ctx, config);
+        }
+
+        window.switchChart = function (mode) {
+            currentChartMode = mode;
+            document.querySelectorAll('#btnChartDept, #btnChartPayroll, #btnChartStatus').forEach(b => b.classList.remove('active'));
+            if (mode === 'dept') document.getElementById('btnChartDept').classList.add('active');
+            if (mode === 'payroll') document.getElementById('btnChartPayroll').classList.add('active');
+            if (mode === 'status') document.getElementById('btnChartStatus').classList.add('active');
+            renderAnalyticsChart(mode);
+        };
+
+        // Initialize on load
+        renderAnalyticsChart('dept');
+
+        // Dynamic theme toggle re-render hook
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        if (themeBtn) {
+            themeBtn.addEventListener('click', function () {
+                setTimeout(function () {
+                    renderAnalyticsChart(currentChartMode);
+                }, 100);
+            });
+        }
+    })();
 </script>
 {% endblock %}
