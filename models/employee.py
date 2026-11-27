@@ -51,6 +51,27 @@ class Employee(db.Model):
     def full_name(self):
         return f"{self.first_name} {self.last_name}"
 
+    @property
+    def avatar_url(self):
+        """Returns a high-resolution professional headshot based on employee gender and id."""
+        male_photos = [
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        ]
+        female_photos = [
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=150&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
+        ]
+        photos = female_photos if getattr(self, 'gender', 'Male') == 'Female' else male_photos
+        idx = (self.id or 1) % len(photos)
+        return photos[idx]
+
     def __repr__(self):
         return f"<Employee {self.employee_code} - {self.full_name}>"
 

@@ -327,3 +327,202 @@ def restore(id):
     flash(f"Employee {employee.full_name} was restored.", 'success')
     return redirect(url_for('employees.list_employees'))
 
+
+@employee_bp.route('/<int:id>/add-skill', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_skill(id):
+    """Adds a new skill and proficiency rating to an employee."""
+    employee = db.get_or_404(Employee, id)
+    skill_name = request.form.get('skill_name', '').strip()
+    proficiency = request.form.get('proficiency_level', 'Intermediate').strip()
+    years_str = request.form.get('years_experience', '1.0').strip()
+    is_certified = 'is_certified' in request.form
+
+    if not skill_name:
+        flash("Skill name is required.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    try:
+        years = Decimal(years_str)
+    except Exception:
+        years = Decimal('1.0')
+
+    skill = EmployeeSkill(
+        employee_id=id,
+        skill_name=skill_name,
+        proficiency_level=proficiency,
+        years_experience=years,
+        is_certified=is_certified
+    )
+    db.session.add(skill)
+    db.session.commit()
+    log_audit('ADD_SKILL', 'Employee', id, f"Added skill {skill_name} ({proficiency}) to {employee.full_name}")
+    flash(f"Skill '{skill_name}' successfully added to {employee.full_name}!", 'success')
+    return redirect(url_for('employees.detail', id=id))
+
+
+@employee_bp.route('/<int:id>/add-asset', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_asset(id):
+    """Issues and assigns a corporate hardware/equipment asset to an employee."""
+    employee = db.get_or_404(Employee, id)
+    asset_name = request.form.get('asset_name', '').strip()
+    asset_tag = request.form.get('asset_tag', '').strip()
+    serial_number = request.form.get('serial_number', '').strip()
+    notes = request.form.get('condition_notes', '').strip()
+
+    if not asset_name or not asset_tag:
+        flash("Asset name and unique asset tag are required.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    existing = EmployeeAssetAssignment.query.filter_by(asset_tag=asset_tag).first()
+    if existing:
+        flash(f"Asset tag '{asset_tag}' is already assigned to {existing.employee.full_name if existing.employee else 'another user'}.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    asset = EmployeeAssetAssignment(
+        employee_id=id,
+        asset_name=asset_name,
+        asset_tag=asset_tag,
+        serial_number=serial_number or None,
+        condition_notes=notes or None,
+        status='Issued',
+        issued_date=date.today()
+    )
+    db.session.add(asset)
+    db.session.commit()
+    log_audit('ISSUE_ASSET', 'Employee', id, f"Assigned hardware {asset_name} ({asset_tag}) to {employee.full_name}")
+    flash(f"Hardware asset '{asset_name}' issued to {employee.full_name}!", 'success')
+    return redirect(url_for('employees.detail', id=id))
+
+
+@employee_bp.route('/<int:id>/add-education', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_education(id):
+    """Logs academic degrees and qualifications for an employee."""
+    employee = db.get_or_404(Employee, id)
+    degree = request.form.get('degree_title', '').strip()
+    institution = request.form.get('institution', '').strip()
+    field = request.form.get('field_of_study', '').strip()
+    year_str = request.form.get('graduation_year', '').strip()
+    grade = request.form.get('grade_or_gpa', '').strip()
+
+    if not degree or not institution or not field:
+        flash("Degree title, institution, and field of study are required.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    year = int(year_str) if year_str.isdigit() else date.today().year
+
+    edu = EmployeeEducation(
+        employee_id=id,
+        degree_title=degree,
+        institution=institution,
+        field_of_study=field,
+        graduation_year=year,
+        grade_or_gpa=grade or None
+    )
+    db.session.add(edu)
+    db.session.commit()
+    log_audit('ADD_EDUCATION', 'Employee', id, f"Logged qualification {degree} for {employee.full_name}")
+    flash(f"Education credential '{degree}' added to {employee.full_name}!", 'success')
+    return redirect(url_for('employees.detail', id=id))
+
+
+@employee_bp.route('/<int:id>/add-experience', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_experience(id):
+    """Records prior employment and career history for an employee."""
+    employee = db.get_or_404(Employee, id)
+    company = request.form.get('company_name', '').strip()
+    title = request.form.get('job_title', '').strip()
+    start_str = request.form.get('start_date', '').strip()
+    end_str = request.form.get('end_date', '').strip()
+    resp = request.form.get('responsibilities', '').strip()
+
+    if not company or not title:
+        flash("Company name and job title are required.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    valid_sdate, sdate, _ = validate_date(start_str, "Start Date")
+    start_dt = sdate if valid_sdate else date(2020, 1, 1)
+
+    end_dt = None
+    if end_str:
+        valid_edate, edate, _ = validate_date(end_str, "End Date")
+        if valid_edate:
+            end_dt = edate
+
+    exp = EmployeeExperience(
+        employee_id=id,
+        company_name=company,
+        job_title=title,
+        start_date=start_dt,
+        end_date=end_dt,
+        responsibilities=resp or None
+    )
+    db.session.add(exp)
+    db.session.commit()
+    log_audit('ADD_EXPERIENCE', 'Employee', id, f"Logged career history at {company} for {employee.full_name}")
+    flash(f"Prior experience at '{company}' recorded for {employee.full_name}!", 'success')
+    return redirect(url_for('employees.detail', id=id))
+
+
+@employee_bp.route('/<int:id>/add-contact', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_contact(id):
+    """Adds an emergency contact to an employee."""
+    employee = db.get_or_404(Employee, id)
+    name = request.form.get('contact_name', '').strip()
+    rel = request.form.get('relationship', 'Family').strip()
+    phone = request.form.get('phone_number', '').strip()
+
+    if not name or not phone:
+        flash("Contact name and phone number are required.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    ec = EmployeeEmergencyContact(
+        employee_id=id,
+        contact_name=name,
+        relationship=rel,
+        phone_number=phone
+    )
+    db.session.add(ec)
+    db.session.commit()
+    log_audit('ADD_CONTACT', 'Employee', id, f"Added emergency contact {name} for {employee.full_name}")
+    flash(f"Emergency contact '{name}' saved!", 'success')
+    return redirect(url_for('employees.detail', id=id))
+
+
+@employee_bp.route('/<int:id>/add-bank', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_bank(id):
+    """Adds or updates payroll disbursement banking details."""
+    employee = db.get_or_404(Employee, id)
+    bank = request.form.get('bank_name', '').strip()
+    branch = request.form.get('branch_name', '').strip()
+    account = request.form.get('account_number', '').strip()
+    title = request.form.get('account_holder_name', employee.full_name).strip()
+
+    if not bank or not account:
+        flash("Bank name and account number / IBAN are required.", 'danger')
+        return redirect(url_for('employees.detail', id=id))
+
+    bd = EmployeeBankDetail(
+        employee_id=id,
+        bank_name=bank,
+        branch_name=branch or 'Main Branch',
+        account_number=account,
+        account_holder_name=title
+    )
+    db.session.add(bd)
+    db.session.commit()
+    log_audit('ADD_BANK', 'Employee', id, f"Added bank account at {bank} for {employee.full_name}")
+    flash(f"Bank details at '{bank}' saved for {employee.full_name}!", 'success')
+    return redirect(url_for('employees.detail', id=id))
+

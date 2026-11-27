@@ -9,9 +9,7 @@
     <div class="card-body p-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
-                <div class="brand-badge fs-2 fw-bold text-white shadow-sm" style="width: 68px; height: 68px; border-radius: var(--radius-lg);">
-                    {{ employee.first_name[0] }}{{ employee.last_name[0] }}
-                </div>
+                <img src="{{ employee.avatar_url }}" alt="{{ employee.full_name }}" class="rounded-3 shadow-sm border" style="width: 72px; height: 72px; object-fit: cover; flex-shrink: 0;" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ employee.first_name }}+{{ employee.last_name }}&background=2563eb&color=fff&size=128';">
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <h3 class="fw-bold mb-0">{{ employee.full_name }}</h3>
@@ -104,7 +102,14 @@
 
         <!-- Emergency Contacts Card -->
         <div class="card mb-4">
-            <div class="card-header fw-bold"><i class="bi bi-telephone-plus me-2 text-danger"></i>Emergency Contact</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-telephone-plus me-2 text-danger"></i>Emergency Contact</span>
+                {% if current_role in ['Administrator', 'HR Manager'] %}
+                <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#addContactModal">
+                    <i class="bi bi-plus-lg me-1"></i>Add
+                </button>
+                {% endif %}
+            </div>
             <div class="card-body">
                 {% for ec in employee.emergency_contacts %}
                     <div class="p-3 border rounded-3 mb-2 bg-light">
@@ -122,7 +127,14 @@
 
         <!-- Bank Details Card -->
         <div class="card">
-            <div class="card-header fw-bold"><i class="bi bi-bank me-2 text-success"></i>Disbursement Banking</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bank me-2 text-success"></i>Disbursement Banking</span>
+                {% if current_role in ['Administrator', 'HR Manager'] %}
+                <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#addBankModal">
+                    <i class="bi bi-plus-lg me-1"></i>Add
+                </button>
+                {% endif %}
+            </div>
             <div class="card-body">
                 {% for b in employee.bank_details %}
                     <div class="p-3 border rounded-3 mb-2 bg-light">
@@ -141,7 +153,14 @@
     <div class="col-lg-8">
         <!-- Skills Matrix -->
         <div class="card mb-4">
-            <div class="card-header fw-bold"><i class="bi bi-award me-2 text-warning"></i>Skills & Competencies</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-award me-2 text-warning"></i>Skills & Competencies</span>
+                {% if current_role in ['Administrator', 'HR Manager'] %}
+                <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#addSkillModal">
+                    <i class="bi bi-plus-lg me-1"></i>Add Skill
+                </button>
+                {% endif %}
+            </div>
             <div class="card-body">
                 <div class="d-flex flex-wrap gap-2">
                     {% for s in employee.skills %}
@@ -159,7 +178,14 @@
 
         <!-- Assigned Company Assets -->
         <div class="card mb-4">
-            <div class="card-header fw-bold"><i class="bi bi-laptop me-2 text-info"></i>Assigned Hardware & Assets</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-laptop me-2 text-info"></i>Assigned Hardware & Assets</span>
+                {% if current_role in ['Administrator', 'HR Manager'] %}
+                <button type="button" class="btn btn-outline-info btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#addAssetModal">
+                    <i class="bi bi-plus-lg me-1"></i>Issue Asset
+                </button>
+                {% endif %}
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
@@ -194,7 +220,14 @@
 
         <!-- Education Credentials -->
         <div class="card mb-4">
-            <div class="card-header fw-bold"><i class="bi bi-mortarboard me-2 text-primary"></i>Education Credentials</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-mortarboard me-2 text-primary"></i>Education Credentials</span>
+                {% if current_role in ['Administrator', 'HR Manager'] %}
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#addEducationModal">
+                    <i class="bi bi-plus-lg me-1"></i>Add Degree
+                </button>
+                {% endif %}
+            </div>
             <div class="card-body">
                 {% for edu in employee.education %}
                     <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
@@ -215,7 +248,14 @@
 
         <!-- Prior Employment Experience -->
         <div class="card">
-            <div class="card-header fw-bold"><i class="bi bi-briefcase me-2 text-secondary"></i>Prior Employment History</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-briefcase me-2 text-secondary"></i>Prior Employment History</span>
+                {% if current_role in ['Administrator', 'HR Manager'] %}
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-bs-toggle="modal" data-bs-target="#addExperienceModal">
+                    <i class="bi bi-plus-lg me-1"></i>Add History
+                </button>
+                {% endif %}
+            </div>
             <div class="card-body">
                 {% for exp in employee.experience %}
                     <div class="mb-3 pb-2 border-bottom">
@@ -230,4 +270,255 @@
         </div>
     </div>
 </div>
+
+{% if current_role in ['Administrator', 'HR Manager'] %}
+<!-- Modal: Add Skill -->
+<div class="modal fade" id="addSkillModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('employees.add_skill', id=employee.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-award text-warning me-2"></i>Add Competency / Skill</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Skill Name</label>
+                        <input type="text" name="skill_name" class="form-control" placeholder="e.g. Python, Docker, Cloud Security" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Proficiency</label>
+                            <select name="proficiency_level" class="form-select">
+                                <option value="Beginner">Beginner</option>
+                                <option value="Intermediate" selected>Intermediate</option>
+                                <option value="Expert">Expert</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Years Experience</label>
+                            <input type="number" step="0.5" name="years_experience" class="form-control" value="2.0" required>
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="is_certified" id="certCheck">
+                        <label class="form-check-label small" for="certCheck">Formally Certified / Accredited</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Add Skill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Issue Asset -->
+<div class="modal fade" id="addAssetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('employees.add_asset', id=employee.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-laptop text-info me-2"></i>Issue Hardware Asset</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Asset Name</label>
+                        <input type="text" name="asset_name" class="form-control" placeholder="e.g. MacBook Pro 16, Dell 4K Monitor" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Asset Tag</label>
+                            <input type="text" name="asset_tag" class="form-control" placeholder="e.g. AST-099" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Serial Number</label>
+                            <input type="text" name="serial_number" class="form-control" placeholder="e.g. C02G9988H">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Condition Notes</label>
+                        <textarea name="condition_notes" class="form-control" rows="2" placeholder="Brand new, issued in sealed box"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Issue Asset</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Education -->
+<div class="modal fade" id="addEducationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('employees.add_education', id=employee.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-mortarboard text-primary me-2"></i>Add Education Credential</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Degree / Certification Title</label>
+                        <input type="text" name="degree_title" class="form-control" placeholder="e.g. BS Computer Science, MBA" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Institution / University</label>
+                        <input type="text" name="institution" class="form-control" placeholder="e.g. NUST, FAST-NUCES, LUMS" required>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Field of Study</label>
+                            <input type="text" name="field_of_study" class="form-control" placeholder="e.g. Software Engineering" required>
+                        </div>
+                        <div class="col-3">
+                            <label class="form-label fw-semibold">Year</label>
+                            <input type="number" name="graduation_year" class="form-control" value="2022" required>
+                        </div>
+                        <div class="col-3">
+                            <label class="form-label fw-semibold">GPA / Grade</label>
+                            <input type="text" name="grade_or_gpa" class="form-control" placeholder="3.80">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Credential</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Prior Experience -->
+<div class="modal fade" id="addExperienceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('employees.add_experience', id=employee.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-briefcase text-secondary me-2"></i>Record Prior Experience</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Company / Organization</label>
+                        <input type="text" name="company_name" class="form-control" placeholder="e.g. Systems Ltd, Techlogix" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Job Title</label>
+                        <input type="text" name="job_title" class="form-control" placeholder="e.g. Senior Software Engineer" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Start Date</label>
+                            <input type="date" name="start_date" class="form-control" value="2022-01-01" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">End Date (Blank if Current)</label>
+                            <input type="date" name="end_date" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Key Responsibilities</label>
+                        <textarea name="responsibilities" class="form-control" rows="2" placeholder="Led microservices migration and API optimization"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Experience</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Emergency Contact -->
+<div class="modal fade" id="addContactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('employees.add_contact', id=employee.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-telephone-plus text-danger me-2"></i>Add Emergency Contact</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Contact Full Name</label>
+                        <input type="text" name="contact_name" class="form-control" placeholder="e.g. Tariq Malik" required>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Relationship</label>
+                            <select name="relationship" class="form-select">
+                                <option value="Father">Father</option>
+                                <option value="Mother">Mother</option>
+                                <option value="Spouse">Spouse</option>
+                                <option value="Brother">Brother</option>
+                                <option value="Sister">Sister</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Phone Number</label>
+                            <input type="text" name="phone_number" class="form-control" placeholder="+92-300-1234567" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Contact</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Bank Account -->
+<div class="modal fade" id="addBankModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('employees.add_bank', id=employee.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-bank text-success me-2"></i>Add Disbursement Bank Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bank Name</label>
+                        <input type="text" name="bank_name" class="form-control" placeholder="e.g. Meezan Bank, HBL, Standard Chartered" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Branch Name / Code</label>
+                        <input type="text" name="branch_name" class="form-control" placeholder="e.g. Blue Area Branch, Islamabad">
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label fw-semibold">Account Number / IBAN</label>
+                            <input type="text" name="account_number" class="form-control" placeholder="PK00MEZN000123456789" required>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label fw-semibold">Account Title</label>
+                            <input type="text" name="account_holder_name" class="form-control" value="{{ employee.full_name }}" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Bank Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

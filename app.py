@@ -53,9 +53,19 @@ def create_app(config_class=Config):
     def inject_global_data():
         theme_cookie = request.cookies.get('app_theme')
         theme_override = theme_cookie if theme_cookie in {'light', 'dark'} else 'auto'
+        avatar = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80'
+        if 'user_id' in session:
+            try:
+                from models.auth import User
+                user = db.session.get(User, session.get('user_id'))
+                if user and user.employee and hasattr(user.employee, 'avatar_url'):
+                    avatar = user.employee.avatar_url
+            except Exception:
+                pass
         return {
             'app_theme': theme_override,
             'current_user_name': session.get('employee_name', session.get('username')),
+            'current_user_avatar': avatar,
             'current_role': session.get('role_name'),
             'is_logged_in': 'user_id' in session
         }
