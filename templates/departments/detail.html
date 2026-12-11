@@ -26,6 +26,7 @@
             </div>
 
             <div class="d-flex align-items-center gap-2">
+                {% if current_role in ['Administrator', 'HR Manager'] %}
                 <a href="{{ url_for('departments.edit', id=department.id) }}" class="btn btn-primary btn-sm">
                     <i class="bi bi-pencil"></i>Edit Department
                 </a>
@@ -34,8 +35,9 @@
                         <i class="bi bi-trash"></i>Delete
                     </button>
                 </form>
+                {% endif %}
                 <a href="{{ url_for('departments.list_departments') }}" class="btn btn-light btn-sm">
-                    <i class="bi bi-arrow-left"></i>All Units
+                    <i class="bi bi-arrow-left"></i>All Departments
                 </a>
             </div>
         </div>
@@ -68,6 +70,7 @@
                     <div class="small text-muted mt-0.5">{{ department.location.building if department.location else 'HQ' }} &bull; {{ department.location.city if department.location else 'Islamabad' }}</div>
                 </div>
             </div>
+            {% if current_role != 'Employee' %}
             <div class="col-md-4">
                 <div class="p-3 bg-light rounded-3 border h-100">
                     <div class="stat-label">Annual Fiscal Budget</div>
@@ -75,6 +78,15 @@
                     <div class="small text-muted mt-0.5">Approved operational ledger</div>
                 </div>
             </div>
+            {% else %}
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded-3 border h-100">
+                    <div class="stat-label">Team Size</div>
+                    <div class="fw-bold fs-5 mt-1 text-primary font-mono">{{ department.employees|length }} Member{{ 's' if department.employees|length != 1 else '' }}</div>
+                    <div class="small text-muted mt-0.5">Active department staff</div>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -107,7 +119,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for emp in department.employees %}
+                        {% for emp in (staff_members if staff_members is defined else department.employees) %}
                         <tr>
                             <td><span class="code-pill">{{ emp.employee_code }}</span></td>
                             <td>

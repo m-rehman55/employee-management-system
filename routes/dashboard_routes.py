@@ -170,8 +170,12 @@ def global_search():
             'icon': 'bi-person-badge'
         })
 
-    # 2. Search Departments
-    for d in Department.query.filter((Department.name.ilike(f'%{q}%')) | (Department.code.ilike(f'%{q}%'))).limit(4).all():
+    # 2. Search Departments (scoped to own department for Employee role)
+    dept_query = Department.query.filter((Department.name.ilike(f'%{q}%')) | (Department.code.ilike(f'%{q}%')))
+    if role_name == 'Employee':
+        emp_obj = db.session.get(Employee, emp_id) if emp_id else None
+        dept_query = dept_query.filter(Department.id == (emp_obj.department_id if emp_obj and emp_obj.department_id else -1))
+    for d in dept_query.limit(4).all():
         results.append({
             'category': 'Department',
             'title': d.name,

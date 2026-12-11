@@ -3,7 +3,7 @@ routes/department_routes.py - Department Management Blueprint.
 Provides full CRUD operations, manager assignments, location linking, and PRG pattern.
 """
 from decimal import Decimal
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, abort
 from extensions import db
 from models.department import Department, DepartmentLocation, Designation, DepartmentBudget, DepartmentPolicy, DepartmentProject
 from models.employee import Employee
@@ -17,9 +17,14 @@ department_bp = Blueprint('departments', __name__, url_prefix='/departments')
 @department_bp.route('/', methods=['GET'])
 @login_required
 def list_departments():
-    """READ: Displays all departments with metrics."""
+    """READ: Displays departments (scoped to own department for Employee role)."""
     search = request.args.get('search', '').strip()
     query = Department.query
+
+    if session.get('role_name') == 'Employee':
+        emp = db.session.get(Employee, session.get('employee_id'))
+        own_dept_id = emp.department_id if emp and emp.department_id else -1
+        query = query.filter(Department.id == own_dept_id)
 
     if search:
         query = query.filter(
@@ -36,13 +41,29 @@ def list_departments():
 def detail(id):
     """READ: Shows department profile, staff list, budget, policies, and active projects."""
     department = db.get_or_404(Department, id)
+    if session.get('role_name') == 'Employee':
+        emp = db.session.get(Employee, session.get('employee_id'))
+        if not emp or emp.department_id != department.id:
+            abort(403)
+        return render_template(
+            'departments/detail.html',
+            department=department,
+            staff_members=[emp],
+            available_employees=[]
+        )
+
     # Query active employees not yet assigned to this department
     dept_emp_ids = {e.id for e in department.employees}
     available_employees = Employee.query.filter(
         Employee.status == 'Active',
         ~Employee.id.in_(dept_emp_ids) if dept_emp_ids else True
     ).order_by(Employee.first_name).all()
-    return render_template('departments/detail.html', department=department, available_employees=available_employees)
+    return render_template(
+        'departments/detail.html',
+        department=department,
+        staff_members=department.employees,
+        available_employees=available_employees
+    )
 
 
 @department_bp.route('/add', methods=['GET', 'POST'])

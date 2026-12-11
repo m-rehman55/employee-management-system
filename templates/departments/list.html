@@ -38,7 +38,7 @@
                     <th style="width: 110px;">Code</th>
                     <th>Department Name</th>
                     <th>Department Head / Manager</th>
-                    <th class="text-nowrap">Fiscal Budget</th>
+                    {% if current_role != 'Employee' %}<th class="text-nowrap">Fiscal Budget</th>{% endif %}
                     <th class="text-nowrap">Members</th>
                     <th>Status</th>
                     <th class="text-end" style="width: 110px;">Actions</th>
@@ -68,7 +68,9 @@
                             <span class="badge bg-light text-muted border"><i class="bi bi-person-x me-1"></i>Unassigned</span>
                         {% endif %}
                     </td>
+                    {% if current_role != 'Employee' %}
                     <td class="fw-bold text-secondary font-mono text-nowrap">Rs. {{ "{:,.0f}".format(dept.budget) }}</td>
+                    {% endif %}
                     <td class="text-nowrap">
                         <span class="code-pill">
                             <i class="bi bi-people me-1"></i>{{ dept.employees|length }}
@@ -90,10 +92,10 @@
                             <a href="{{ url_for('departments.detail', id=dept.id) }}" class="btn btn-light border" title="View Details">
                                 <i class="bi bi-eye"></i>
                             </a>
+                            {% if current_role in ['Administrator', 'HR Manager'] %}
                             <a href="{{ url_for('departments.edit', id=dept.id) }}" class="btn btn-light border" title="Edit">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            {% if current_role in ['Administrator', 'HR Manager'] %}
                             <form method="POST" action="{{ url_for('departments.delete', id=dept.id) }}" style="display:inline;">
                                 <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-light border text-danger" title="Delete"
