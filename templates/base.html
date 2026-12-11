@@ -72,7 +72,7 @@
         </ul>
 
         <div class="sidebar-heading">Operations</div>
-        <ul class="nav flex-column mb-auto">
+        <ul class="nav flex-column mb-1">
             <li class="nav-item">
                 <a href="{{ url_for('leaves.list_leaves') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('leaves.') %}active{% endif %}">
                     <i class="bi bi-calendar-check"></i>
@@ -95,7 +95,7 @@
 
         {% if current_role == 'Administrator' %}
         <div class="sidebar-heading">Administration</div>
-        <ul class="nav flex-column mb-auto">
+        <ul class="nav flex-column mb-2">
             <li class="nav-item">
                 <a href="{{ url_for('admin.list_roles') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.list_roles') %}active{% endif %}">
                     <i class="bi bi-shield-check"></i>
