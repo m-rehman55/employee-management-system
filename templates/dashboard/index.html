@@ -174,12 +174,12 @@
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
             <span class="status-pill status-active">
-                <span class="status-dot"></span>Operational
+                <span class="status-dot"></span>System Online
             </span>
             <span class="text-muted small">&bull;</span>
-            <span class="text-muted small font-mono" id="live-clock">Friday, Nov 27, 2026 &bull; 02:54 PM PKT</span>
+            <span class="text-muted small font-mono" id="live-clock"></span>
         </div>
-        <p class="text-muted small mb-0">Workforce metrics, real-time departmental allocation, attendance tracking, and payroll disbursements.</p>
+        <p class="text-muted small mb-0">Live overview of staff, departments, daily attendance, leave requests, and monthly salaries.</p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
         {% if current_role in ['Administrator', 'HR Manager'] %}
@@ -192,16 +192,16 @@
         </a>
         {% if current_role in ['Administrator', 'HR Manager'] %}
         <a href="{{ url_for('attendance.add') }}" class="btn btn-light btn-sm">
-            <i class="bi bi-clock"></i>Log Punch
+            <i class="bi bi-clock"></i>Mark Attendance
         </a>
         <a href="{{ url_for('payroll.add') }}" class="btn btn-light btn-sm">
-            <i class="bi bi-receipt"></i>Generate Payslip
+            <i class="bi bi-receipt"></i>Create Payslip
         </a>
         {% endif %}
         {% if current_role == 'Administrator' %}
         <form method="POST" action="{{ url_for('admin.backup') }}" class="d-inline">
-            <button class="btn btn-light btn-sm text-secondary" type="submit" title="Create encrypted database backup snapshot">
-                <i class="bi bi-cloud-arrow-down"></i>Backup
+            <button class="btn btn-light btn-sm text-secondary" type="submit" title="Save a backup copy of the database">
+                <i class="bi bi-cloud-arrow-down"></i>Save Backup
             </button>
         </form>
         {% endif %}
@@ -234,7 +234,7 @@
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Active Units</span>
+                <span class="stat-label">Departments</span>
                 <span class="stat-icon info">
                     <i class="bi bi-diagram-3"></i>
                 </span>
@@ -251,7 +251,7 @@
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Leave Approvals</span>
+                <span class="stat-label">Leave Requests</span>
                 <span class="stat-icon warning">
                     <i class="bi bi-calendar-event"></i>
                 </span>
@@ -260,11 +260,11 @@
             <div class="stat-footer">
                 {% if pending_leaves > 0 %}
                 <span class="status-pill status-pending">
-                    <span class="status-dot"></span>Action Required
+                    <span class="status-dot"></span>Needs Approval
                 </span>
                 {% else %}
                 <span class="status-pill status-active">
-                    <span class="status-dot"></span>All Cleared
+                    <span class="status-dot"></span>All Approved
                 </span>
                 {% endif %}
                 <span class="text-muted small">&bull; {{ approved_leaves }} Approved</span>
@@ -277,14 +277,14 @@
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card h-100">
             <div class="stat-header">
-                <span class="stat-label">Disbursed Payroll</span>
+                <span class="stat-label">Total Salary Paid</span>
                 <span class="stat-icon success">
                     <i class="bi bi-cash-stack"></i>
                 </span>
             </div>
             <div class="stat-value font-mono">Rs. {{ "{:,.0f}".format(total_payroll_disbursed) }}</div>
             <div class="stat-footer">
-                <span class="text-muted small font-mono"><i class="bi bi-calendar-check me-1"></i>{{ latest_period.period_name if latest_period else 'Cycle' }}</span>
+                <span class="text-muted small font-mono"><i class="bi bi-calendar-check me-1"></i>{{ latest_period.period_name if latest_period else 'Latest Month' }}</span>
             </div>
             <a href="{{ url_for('payroll.list_payroll') }}" class="stretched-link" aria-label="View Payroll"></a>
         </div>
@@ -292,11 +292,11 @@
 </div>
 
 {% if current_role == 'Administrator' %}
-<!-- Administrator Command & Governance Center -->
+<!-- Admin Control Panel -->
 <div class="card mb-4 shadow-sm border-primary border-opacity-25">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span class="fw-bold"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Administrator Command &amp; Governance Center</span>
-        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono">Zero-Trust Control</span>
+        <span class="fw-bold"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Admin Control Panel</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono">Admin Only</span>
     </div>
     <div class="card-body">
         <div class="row g-3">
@@ -304,11 +304,11 @@
                 <a href="{{ url_for('admin.list_roles') }}" class="text-decoration-none">
                     <div class="p-3 bg-light rounded-3 border h-100">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="stat-label">Roles &amp; Logins</span>
+                            <span class="stat-label">User Roles &amp; Jobs</span>
                             <i class="bi bi-shield-check text-primary fs-5"></i>
                         </div>
-                        <div class="fw-bold fs-4 text-dark font-mono mt-1">{{ total_roles }} Roles &bull; {{ total_users }} Users</div>
-                        <div class="small text-muted mt-0.5">Manage RBAC &amp; provision accounts</div>
+                        <div class="fw-bold fs-4 text-dark font-mono mt-1">{{ total_roles }} Roles &bull; {{ total_users }} Logins</div>
+                        <div class="small text-muted mt-0.5">Add roles, jobs &amp; login accounts</div>
                     </div>
                 </a>
             </div>
@@ -316,11 +316,11 @@
                 <a href="{{ url_for('admin.recycle_bin') }}" class="text-decoration-none">
                     <div class="p-3 bg-light rounded-3 border h-100">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="stat-label">Recycle Bin (Soft Delete)</span>
+                            <span class="stat-label">Deleted Items (Restore)</span>
                             <i class="bi bi-trash3 text-danger fs-5"></i>
                         </div>
                         <div class="fw-bold fs-4 text-danger font-mono mt-1">{{ recycle_bin_count }} Item{{ 's' if recycle_bin_count != 1 else '' }}</div>
-                        <div class="small text-muted mt-0.5">Restore or purge deleted records</div>
+                        <div class="small text-muted mt-0.5">See &amp; restore deleted records</div>
                     </div>
                 </a>
             </div>
@@ -328,11 +328,11 @@
                 <a href="{{ url_for('admin.audit_logs') }}" class="text-decoration-none">
                     <div class="p-3 bg-light rounded-3 border h-100">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="stat-label">Compliance Audit Trail</span>
+                            <span class="stat-label">Activity History</span>
                             <i class="bi bi-journal-check text-success fs-5"></i>
                         </div>
                         <div class="fw-bold fs-4 text-success font-mono mt-1">{{ recent_audit_logs|length }}+ Events</div>
-                        <div class="small text-muted mt-0.5">Inspect every mutation &amp; login</div>
+                        <div class="small text-muted mt-0.5">See who added, edited or deleted</div>
                     </div>
                 </a>
             </div>
@@ -340,11 +340,11 @@
                 <a href="{{ url_for('admin.password_resets') }}" class="text-decoration-none">
                     <div class="p-3 bg-light rounded-3 border h-100">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="stat-label">Password Resets</span>
+                            <span class="stat-label">Password Requests</span>
                             <i class="bi bi-key text-warning fs-5"></i>
                         </div>
                         <div class="fw-bold fs-4 text-warning font-mono mt-1">{{ pending_resets_count }} Pending</div>
-                        <div class="small text-muted mt-0.5">Approve single-use reset tokens</div>
+                        <div class="small text-muted mt-0.5">Approve forgot-password requests</div>
                     </div>
                 </a>
             </div>

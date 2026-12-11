@@ -24,7 +24,7 @@
                 <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
                 {% endif %}
                 <a href="{{ url_for('admin.recycle_bin') }}" class="btn btn-outline-danger btn-sm">
-                    <i class="bi bi-trash3 me-1"></i>Recycle Bin
+                    <i class="bi bi-trash3 me-1"></i>Deleted Items
                 </a>
             </form>
         </div>
@@ -33,19 +33,19 @@
 
 <div class="card shadow-sm">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-journal-check text-primary me-2"></i>Immutable Compliance Audit Ledger ({{ logs|length }})</span>
-        <span class="badge bg-light text-muted border font-mono">Latest 200 Events</span>
+        <span class="fw-bold"><i class="bi bi-journal-check text-primary me-2"></i>System Activity History ({{ logs|length }})</span>
+        <span class="badge bg-light text-muted border font-mono">Latest 200 Actions</span>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" id="audit-table">
             <thead>
                 <tr>
-                    <th>Timestamp</th>
-                    <th>Operator</th>
+                    <th>Date &amp; Time</th>
+                    <th>Done By</th>
                     <th>Action</th>
-                    <th>Target Model</th>
+                    <th>Section</th>
                     <th>Record ID</th>
-                    <th>Details</th>
+                    <th>What Changed</th>
                     <th>IP Address</th>
                 </tr>
             </thead>

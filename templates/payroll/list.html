@@ -82,13 +82,13 @@
             {% if current_role in ['Administrator', 'HR Manager'] %}
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newPeriodModal">
-                    <i class="bi bi-calendar-plus me-1"></i>New Month Cycle
+                    <i class="bi bi-calendar-plus me-1"></i>Add Salary Month
                 </button>
                 <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#runBatchModal">
-                    <i class="bi bi-lightning-charge-fill me-1"></i>Process Monthly Batch
+                    <i class="bi bi-lightning-charge-fill me-1"></i>Pay All Staff (Monthly)
                 </button>
                 <a href="{{ url_for('payroll.add') }}" class="btn btn-light btn-sm border">
-                    <i class="bi bi-plus-lg me-1"></i>Custom Payslip
+                    <i class="bi bi-plus-lg me-1"></i>Single Payslip
                 </a>
             </div>
             {% endif %}

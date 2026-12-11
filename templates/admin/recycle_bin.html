@@ -10,16 +10,16 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <span class="code-pill fs-6"><i class="bi bi-trash3 text-danger me-1"></i>Soft-Delete Vault</span>
-                    <h3 class="fw-bold mb-0">Admin Recycle Bin & Record Recovery</h3>
+                    <span class="code-pill fs-6"><i class="bi bi-trash3 text-danger me-1"></i>Deleted Items</span>
+                    <h3 class="fw-bold mb-0">Deleted Items &amp; Restore</h3>
                 </div>
                 <p class="text-muted mt-2 mb-0 small">
-                    Every deleted Department, Leave Request, Attendance Log, Payroll Payslip, or Deactivated Employee is archived here. Administrators can inspect, restore, or permanently purge records.
+                    Any deleted Department, Leave, Attendance, Payslip, or Inactive Employee appears here. You can restore any item back with 1 click or remove it forever.
                 </p>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-light btn-sm border">
-                    <i class="bi bi-journal-text me-1"></i>Audit Trail
+                    <i class="bi bi-journal-text me-1"></i>Activity History
                 </a>
                 <a href="{{ url_for('dashboard.index') }}" class="btn btn-light btn-sm border">
                     <i class="bi bi-arrow-left me-1"></i>Dashboard
