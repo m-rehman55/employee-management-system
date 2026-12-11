@@ -277,8 +277,11 @@ def decision(id):
         flash('Only pending leave requests can be decided.', 'warning')
         return redirect(url_for('leaves.detail', id=id))
     if not remarks:
-        flash('A decision note is required for approval records.', 'danger')
-        return redirect(url_for('leaves.detail', id=id))
+        if request.form.get('quick_action') == '1':
+            remarks = f"{action} by {session.get('employee_name', 'Administrator')}"
+        else:
+            flash('A decision note is required for approval records.', 'danger')
+            return redirect(url_for('leaves.detail', id=id))
 
     leave_req.status = action
     db.session.add(LeaveApproval(
@@ -313,6 +316,8 @@ def decision(id):
         f"{action} leave request #{leave_req.id}: {remarks}"
     )
     flash(f"Leave request #{leave_req.id} was {action.lower()}.", 'success')
+    if request.form.get('quick_action') == '1' and request.referrer:
+        return redirect(request.referrer)
     return redirect(url_for('leaves.detail', id=id))
 
 

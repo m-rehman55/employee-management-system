@@ -8,7 +8,11 @@
     <div class="card-body">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <form method="GET" action="{{ url_for('leaves.list_leaves') }}" class="d-flex flex-wrap align-items-center gap-2">
-                <select name="status" class="form-select" style="min-width: 180px;" onchange="this.form.submit()">
+                <div class="input-group" style="min-width: 220px;">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" data-live-search="#leaves-table" placeholder="Search employee or reason...">
+                </div>
+                <select name="status" class="form-select" style="min-width: 150px;" onchange="this.form.submit()">
                     <option value="">All Statuses</option>
                     <option value="Pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending</option>
                     <option value="Approved" {% if selected_status == 'Approved' %}selected{% endif %}>Approved</option>
@@ -40,7 +44,7 @@
         <span class="fw-bold"><i class="bi bi-calendar2-range text-primary me-2"></i>Leave Applications ({{ leave_requests|length }})</span>
     </div>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0" id="leaves-table">
             <thead>
                 <tr>
                     <th>Req #</th>
@@ -91,20 +95,35 @@
                         </span>
                         {% endif %}
                     </td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
                         <div class="btn-group btn-group-sm">
+                            {% if req.status == 'Pending' and current_role in ['Administrator', 'HR Manager'] %}
+                            <form method="POST" action="{{ url_for('leaves.decision', id=req.id) }}" style="display:inline;">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="quick_action" value="1">
+                                <button type="submit" name="decision" value="Approved" class="btn btn-light border text-success" title="Quick Approve">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                                <button type="submit" name="decision" value="Rejected" class="btn btn-light border text-danger" title="Quick Reject">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                            {% endif %}
                             <a href="{{ url_for('leaves.detail', id=req.id) }}" class="btn btn-light border" title="View Details">
                                 <i class="bi bi-eye"></i>
                             </a>
+                            {% if current_role in ['Administrator', 'HR Manager'] %}
                             <a href="{{ url_for('leaves.edit', id=req.id) }}" class="btn btn-light border" title="Review / Edit">
                                 <i class="bi bi-pencil"></i>
                             </a>
                             <form method="POST" action="{{ url_for('leaves.delete', id=req.id) }}" style="display:inline;">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-light border text-danger" title="Delete"
                                         data-confirm-delete data-item-name="Leave Request #{{ req.id }}">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

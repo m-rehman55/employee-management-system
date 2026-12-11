@@ -485,13 +485,14 @@
                             <th>Type</th>
                             <th>Days</th>
                             <th>Status</th>
+                            {% if current_role in ['Administrator', 'HR Manager'] %}<th class="text-end">Action</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
                         {% for req in recent_leaves %}
                         <tr>
                             <td>
-                                <div class="fw-semibold text-truncate" style="max-width: 140px;">{{ req.employee.full_name if req.employee else 'Unknown' }}</div>
+                                <a href="{{ url_for('leaves.detail', id=req.id) }}" class="text-decoration-none text-dark fw-semibold text-truncate d-block" style="max-width: 140px;">{{ req.employee.full_name if req.employee else 'Unknown' }}</a>
                                 <div class="small text-muted font-mono">{{ req.start_date.strftime('%b %d') }} - {{ req.end_date.strftime('%b %d') }}</div>
                             </td>
                             <td><span class="code-pill">{{ req.leave_type.code if req.leave_type else 'LVE' }}</span></td>
@@ -511,6 +512,26 @@
                                 </span>
                                 {% endif %}
                             </td>
+                            {% if current_role in ['Administrator', 'HR Manager'] %}
+                            <td class="text-end text-nowrap">
+                                {% if req.status == 'Pending' %}
+                                <form method="POST" action="{{ url_for('leaves.decision', id=req.id) }}" style="display:inline;">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="quick_action" value="1">
+                                    <button type="submit" name="decision" value="Approved" class="btn btn-sm btn-light border text-success" title="Approve">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                    <button type="submit" name="decision" value="Rejected" class="btn btn-sm btn-light border text-danger" title="Reject">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <a href="{{ url_for('leaves.detail', id=req.id) }}" class="btn btn-sm btn-light border" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% endif %}
+                            </td>
+                            {% endif %}
                         </tr>
                         {% else %}
                         <tr>

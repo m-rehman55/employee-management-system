@@ -86,7 +86,7 @@
                         <a href="{{ url_for('leaves.list_leaves') }}" class="btn btn-outline-secondary">Cancel</a>
                         <button type="submit" class="btn btn-primary fw-semibold px-4">
                             <i class="bi bi-check-circle me-1"></i>
-                            {% if action == 'Add' and current_role == 'Employee' %}Submit Request{% else %}Save Changes{% endif %}
+                            {% if action == 'Add' %}Submit Leave Request{% else %}Save Changes{% endif %}
                         </button>
                     </div>
                 </form>
