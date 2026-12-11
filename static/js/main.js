@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function () {
         button.addEventListener('click', function (e) {
             const itemName = button.getAttribute('data-item-name') || 'this record';
             const message = button.getAttribute('data-confirm-message') ||
-                `Are you sure you want to permanently delete ${itemName}? This action cannot be undone.`;
+                `Move ${itemName} to the Recycle Bin? Administrators can review and restore deleted records.`;
             if (!confirm(message)) {
                 e.preventDefault();
             }
@@ -151,4 +151,104 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // 5. Real-Time Live Clock on Dashboard
+    const liveClockEl = document.getElementById('live-clock');
+    if (liveClockEl) {
+        const updateClock = function () {
+            const now = new Date();
+            const datePart = now.toLocaleDateString('en-US', {
+                weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
+            });
+            const timePart = now.toLocaleTimeString('en-US', {
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+            });
+            liveClockEl.innerHTML = `${datePart} &bull; ${timePart}`;
+        };
+        updateClock();
+        setInterval(updateClock, 1000);
+    }
+
+    // 6. Global Real-Time Search Bar (Top Navbar)
+    const globalSearchInput = document.getElementById('global-search-input');
+    const globalSearchResults = document.getElementById('global-search-results');
+    if (globalSearchInput && globalSearchResults) {
+        let searchTimer = null;
+
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                globalSearchInput.focus();
+            }
+        });
+
+        globalSearchInput.addEventListener('input', function () {
+            const q = this.value.trim();
+            clearTimeout(searchTimer);
+            if (q.length < 2) {
+                globalSearchResults.style.display = 'none';
+                globalSearchResults.innerHTML = '';
+                return;
+            }
+            searchTimer = setTimeout(function () {
+                fetch('/api/search?q=' + encodeURIComponent(q), {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    const items = data.results || [];
+                    if (items.length === 0) {
+                        globalSearchResults.innerHTML = '<div class="text-muted small p-2 text-center">No matching records found.</div>';
+                    } else {
+                        globalSearchResults.innerHTML = items.map(function (it) {
+                            return `<a href="${it.url}" class="dropdown-item rounded py-2 d-flex align-items-start gap-2">
+                                <i class="bi ${it.icon} text-primary mt-1"></i>
+                                <div class="overflow-hidden">
+                                    <div class="fw-semibold text-truncate">${it.title} <span class="badge bg-light text-secondary border ms-1" style="font-size:0.65rem;">${it.category}</span></div>
+                                    <div class="small text-muted text-truncate">${it.subtitle}</div>
+                                </div>
+                            </a>`;
+                        }).join('');
+                    }
+                    globalSearchResults.style.display = 'block';
+                })
+                .catch(function () {
+                    globalSearchResults.style.display = 'none';
+                });
+            }, 220);
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!globalSearchInput.contains(e.target) && !globalSearchResults.contains(e.target)) {
+                globalSearchResults.style.display = 'none';
+            }
+        });
+    }
+
+    // 7. Real-Time Table Live Filter (for [data-live-search] AND list page search inputs)
+    document.querySelectorAll('[data-live-search]').forEach(function (input) {
+        const selector = input.getAttribute('data-live-search');
+        input.addEventListener('input', function () {
+            const term = this.value.trim().toLowerCase();
+            document.querySelectorAll(selector + ' tbody tr').forEach(function (row) {
+                if (row.querySelector('td[colspan]')) return;
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        });
+    });
+
+    // Auto-enable real-time filtering on standard list-page search inputs
+    document.querySelectorAll('form input[name="search"]').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const term = this.value.trim().toLowerCase();
+            const table = document.querySelector('.table tbody');
+            if (!table) return;
+            table.querySelectorAll('tr').forEach(function (row) {
+                if (row.querySelector('td[colspan]')) return;
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        });
+    });
 });

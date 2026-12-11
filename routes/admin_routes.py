@@ -6,7 +6,8 @@ from utils.decorators import login_required, role_required
 from utils.audit import log_audit
 from utils.backup import create_sqlite_backup, sqlite_database_path
 from utils.validators import validate_numeric
-from models.auth import PasswordResetRequest, PasswordResetToken, Role, User
+from utils.soft_delete import get_archived_items, restore_archived_record, purge_archived_record
+from models.auth import PasswordResetRequest, PasswordResetToken, Role, User, AuditLog
 from models.employee import Employee
 from models.department import Department, Designation
 from extensions import db
@@ -273,4 +274,74 @@ def add_designation():
     log_audit('CREATE', 'Designation', desig.id, f"Created job designation '{desig.title}' ({desig.job_code})")
     flash(f"Job designation '{desig.title}' ({desig.job_code}) created successfully!", 'success')
     return redirect(url_for('admin.list_roles'))
+
+
+@admin_bp.route('/users/<int:id>/toggle-active', methods=['POST'])
+@login_required
+@role_required('Administrator')
+def toggle_user_active(id):
+    """Toggles a system user login between Active and Suspended."""
+    user = db.get_or_404(User, id)
+    if user.id == session.get('user_id'):
+        flash("You cannot deactivate your own active administrator session.", 'warning')
+        return redirect(url_for('admin.list_roles'))
+
+    user.is_active = not user.is_active
+    db.session.commit()
+    state = 'Activated' if user.is_active else 'Suspended'
+    log_audit('UPDATE', 'User', user.id, f"{state} login account '{user.username}'")
+    flash(f"User account '{user.username}' has been {state.lower()}.", 'info')
+    return redirect(url_for('admin.list_roles'))
+
+
+# -------------------------------------------------------------------------
+# ADMIN RECYCLE BIN (SOFT DELETE RECOVERY) & AUDIT LOGS
+# -------------------------------------------------------------------------
+
+@admin_bp.route('/recycle-bin', methods=['GET'])
+@login_required
+@role_required('Administrator')
+def recycle_bin():
+    """READ: Displays all soft-deleted module records and deactivated employees."""
+    archived_items = get_archived_items()
+    inactive_employees = Employee.query.filter_by(status='Inactive').order_by(Employee.id.desc()).all()
+    return render_template(
+        'admin/recycle_bin.html',
+        archived_items=archived_items,
+        inactive_employees=inactive_employees
+    )
+
+
+@admin_bp.route('/recycle-bin/<int:log_id>/restore', methods=['POST'])
+@login_required
+@role_required('Administrator')
+def restore_deleted(log_id):
+    """RESTORE: Reconstructs a soft-deleted record back into the live database."""
+    ok, message = restore_archived_record(log_id)
+    flash(message, 'success' if ok else 'danger')
+    return redirect(url_for('admin.recycle_bin'))
+
+
+@admin_bp.route('/recycle-bin/<int:log_id>/purge', methods=['POST'])
+@login_required
+@role_required('Administrator')
+def purge_deleted(log_id):
+    """PURGE: Permanently removes a soft-deleted record from the Recycle Bin."""
+    ok, message = purge_archived_record(log_id)
+    flash(message, 'info' if ok else 'danger')
+    return redirect(url_for('admin.recycle_bin'))
+
+
+@admin_bp.route('/audit-logs', methods=['GET'])
+@login_required
+@role_required('Administrator')
+def audit_logs():
+    """READ: Displays the immutable enterprise compliance audit trail."""
+    action_filter = request.args.get('action', '').strip()
+    query = AuditLog.query
+    if action_filter:
+        query = query.filter(AuditLog.action == action_filter)
+    logs = query.order_by(AuditLog.timestamp.desc(), AuditLog.id.desc()).limit(200).all()
+    return render_template('admin/audit_logs.html', logs=logs, selected_action=action_filter)
+
 

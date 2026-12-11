@@ -248,10 +248,21 @@
                             <td class="font-mono small">
                                 {{ u.last_login.strftime('%b %d, %Y %I:%M %p') if u.last_login else 'Never' }}
                             </td>
-                            <td class="text-end">
-                                <button type="button" class="btn btn-sm btn-light border text-primary" data-bs-toggle="modal" data-bs-target="#changeUserRoleModal{{ u.id }}">
-                                    <i class="bi bi-arrow-left-right me-1"></i>Switch
-                                </button>
+                            <td class="text-end text-nowrap">
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-sm btn-light border text-primary" data-bs-toggle="modal" data-bs-target="#changeUserRoleModal{{ u.id }}" title="Switch Role">
+                                        <i class="bi bi-arrow-left-right me-1"></i>Switch
+                                    </button>
+                                    {% if u.id != session.get('user_id') %}
+                                    <form method="POST" action="{{ url_for('admin.toggle_user_active', id=u.id) }}" style="display:inline;">
+                                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-light border {% if u.is_active %}text-warning{% else %}text-success{% endif %}"
+                                                title="{{ 'Suspend User' if u.is_active else 'Activate User' }}">
+                                            <i class="bi {{ 'bi-pause-circle' if u.is_active else 'bi-play-circle' }}"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}

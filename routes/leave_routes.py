@@ -12,6 +12,7 @@ from models.employee import Employee
 from utils.decorators import login_required, role_required
 from utils.validators import validate_date
 from utils.audit import log_audit
+from utils.soft_delete import archive_record
 
 leave_bp = Blueprint('leaves', __name__, url_prefix='/leaves')
 
@@ -319,14 +320,16 @@ def decision(id):
 @login_required
 @role_required('Administrator', 'HR Manager')
 def delete(id):
-    """DELETE: Safely deletes a leave request."""
+    """DELETE: Soft-deletes a leave request into the Admin Recycle Bin."""
     leave_req = db.get_or_404(LeaveRequest, id)
     emp_name = leave_req.employee.full_name if leave_req.employee else 'Unknown'
+    lt_name = leave_req.leave_type.name if leave_req.leave_type else 'Leave'
 
+    archive_record('LeaveRequest', leave_req, f"{emp_name} — {lt_name} ({leave_req.start_date} to {leave_req.end_date})")
     db.session.delete(leave_req)
     db.session.commit()
 
-    log_audit('DELETE', 'LeaveRequest', id, f"Deleted leave request #{id} for {emp_name}")
-    flash(f"Leave request #{id} for {emp_name} has been deleted.", 'info')
+    log_audit('DELETE', 'LeaveRequest', id, f"Soft-deleted leave request #{id} for {emp_name}")
+    flash(f"Leave request #{id} for {emp_name} has been moved to the Recycle Bin.", 'info')
     return redirect(url_for('leaves.list_leaves'))
 

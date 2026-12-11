@@ -11,6 +11,7 @@ from models.employee import Employee
 from utils.decorators import login_required, role_required
 from utils.validators import validate_date, validate_numeric
 from utils.audit import log_audit
+from utils.soft_delete import archive_record
 
 attendance_bp = Blueprint('attendance', __name__, url_prefix='/attendance')
 
@@ -233,15 +234,16 @@ def edit(id):
 @login_required
 @role_required('Administrator', 'HR Manager')
 def delete(id):
-    """DELETE: Safely removes an attendance entry."""
+    """DELETE: Soft-deletes an attendance entry into the Admin Recycle Bin."""
     record = db.get_or_404(AttendanceRecord, id)
     emp_name = record.employee.full_name if record.employee else 'Unknown'
     work_d = record.work_date
 
+    archive_record('AttendanceRecord', record, f"{emp_name} — {work_d} ({record.status})")
     db.session.delete(record)
     db.session.commit()
 
-    log_audit('DELETE', 'AttendanceRecord', id, f"Deleted attendance for {emp_name} on {work_d}")
-    flash(f"Attendance record for {emp_name} on {work_d} was deleted.", 'info')
+    log_audit('DELETE', 'AttendanceRecord', id, f"Soft-deleted attendance for {emp_name} on {work_d}")
+    flash(f"Attendance record for {emp_name} on {work_d} was moved to the Recycle Bin.", 'info')
     return redirect(url_for('attendance.list_attendance'))
 

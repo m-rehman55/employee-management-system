@@ -1,9 +1,174 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard — Executive Overview{% endblock %}
-{% block page_title %}Executive Dashboard{% endblock %}
+{% block title %}Dashboard — {% if is_employee_portal %}Employee Self-Service{% else %}Executive Overview{% endif %}{% endblock %}
+{% block page_title %}{% if is_employee_portal %}My Workspace{% else %}Executive Dashboard{% endif %}{% endblock %}
 
 {% block content %}
+{% if is_employee_portal %}
+<!-- ========================================================================= -->
+<!-- EMPLOYEE SELF-SERVICE WORKSPACE                                           -->
+<!-- ========================================================================= -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-2 border-bottom">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="status-pill status-active"><span class="status-dot"></span>Self-Service Portal</span>
+            <span class="text-muted small">&bull;</span>
+            <span class="text-muted small font-mono" id="live-clock"></span>
+        </div>
+        <p class="text-muted small mb-0">
+            Welcome back, <strong>{{ employee.full_name if employee else current_user_name }}</strong>
+            {% if employee and employee.designation %} &bull; {{ employee.designation.title }}{% endif %}
+            {% if employee and employee.department %} ({{ employee.department.name }}){% endif %}
+        </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ url_for('leaves.add') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i>Apply for Leave
+        </a>
+        {% if employee %}
+        <a href="{{ url_for('employees.detail', id=employee.id) }}" class="btn btn-light btn-sm border">
+            <i class="bi bi-person-badge me-1"></i>My Profile
+        </a>
+        {% endif %}
+        <a href="{{ url_for('payroll.list_payroll') }}" class="btn btn-light btn-sm border">
+            <i class="bi bi-receipt me-1"></i>My Payslips
+        </a>
+    </div>
+</div>
+
+<!-- Employee Personal KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Remaining Leave Days</span>
+                <span class="stat-icon primary"><i class="bi bi-calendar-check"></i></span>
+            </div>
+            <div class="stat-value font-mono">{{ "{:.1f}".format(my_total_remaining_leaves) }}</div>
+            <div class="stat-footer">
+                <span class="text-muted small">{{ my_balances|length }} leave categories active</span>
+            </div>
+            <a href="{{ url_for('leaves.list_leaves') }}" class="stretched-link"></a>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">My Leave Requests</span>
+                <span class="stat-icon warning"><i class="bi bi-hourglass-split"></i></span>
+            </div>
+            <div class="stat-value font-mono">{{ my_pending_leaves }}</div>
+            <div class="stat-footer">
+                <span class="text-muted small">Pending &bull; {{ my_approved_leaves }} Approved</span>
+            </div>
+            <a href="{{ url_for('leaves.list_leaves') }}" class="stretched-link"></a>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Attendance Summary</span>
+                <span class="stat-icon info"><i class="bi bi-clock-history"></i></span>
+            </div>
+            <div class="stat-value font-mono">{{ my_present_count }}</div>
+            <div class="stat-footer">
+                <span class="text-muted small">On-time days &bull; {{ my_late_count }} Late</span>
+            </div>
+            <a href="{{ url_for('attendance.list_attendance') }}" class="stretched-link"></a>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-header">
+                <span class="stat-label">Latest Net Salary</span>
+                <span class="stat-icon success"><i class="bi bi-cash-stack"></i></span>
+            </div>
+            <div class="stat-value font-mono">
+                {% if my_latest_payslip %}Rs. {{ "{:,.0f}".format(my_latest_payslip.net_salary) }}{% else %}—{% endif %}
+            </div>
+            <div class="stat-footer">
+                <span class="text-muted small">{{ my_latest_payslip.payment_status if my_latest_payslip else 'No payslips yet' }}</span>
+            </div>
+            <a href="{% if my_latest_payslip %}{{ url_for('payroll.detail', id=my_latest_payslip.id) }}{% else %}{{ url_for('payroll.list_payroll') }}{% endif %}" class="stretched-link"></a>
+        </div>
+    </div>
+</div>
+
+<!-- Employee Personal Tables -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-receipt text-success me-2"></i>My Recent Payslips &amp; Invoices</span>
+                <a href="{{ url_for('payroll.list_payroll') }}" class="btn btn-sm btn-light">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr><th>Period</th><th>Net Salary</th><th>Status</th><th class="text-end">Invoice</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for p in my_recent_payslips %}
+                        <tr>
+                            <td class="fw-semibold">{{ p.period.period_name if p.period else 'Cycle' }}</td>
+                            <td class="font-mono fw-bold text-primary">Rs. {{ "{:,.0f}".format(p.net_salary) }}</td>
+                            <td>
+                                {% if p.payment_status == 'Paid' %}
+                                <span class="status-pill status-approved"><span class="status-dot"></span>Paid</span>
+                                {% else %}
+                                <span class="status-pill status-pending"><span class="status-dot"></span>{{ p.payment_status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('payroll.detail', id=p.id) }}" class="btn btn-sm btn-light border"><i class="bi bi-printer"></i></a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-4 text-muted">No payslips issued yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-calendar-check text-primary me-2"></i>My Leave Applications</span>
+                <a href="{{ url_for('leaves.add') }}" class="btn btn-sm btn-primary">Apply</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr><th>Category</th><th>Dates</th><th>Days</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for l in my_recent_leaves %}
+                        <tr>
+                            <td class="fw-semibold">{{ l.leave_type.name if l.leave_type else 'Leave' }}</td>
+                            <td class="font-mono small">{{ l.start_date }} &ndash; {{ l.end_date }}</td>
+                            <td class="font-mono">{{ l.total_days }}</td>
+                            <td>
+                                {% if l.status == 'Approved' %}<span class="status-pill status-approved"><span class="status-dot"></span>Approved</span>
+                                {% elif l.status == 'Pending' %}<span class="status-pill status-pending"><span class="status-dot"></span>Pending</span>
+                                {% else %}<span class="status-pill status-rejected"><span class="status-dot"></span>{{ l.status }}</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-4 text-muted">No leave requests submitted.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- ========================================================================= -->
+<!-- EXECUTIVE / ADMINISTRATOR DASHBOARD                                       -->
+<!-- ========================================================================= -->
 <!-- Executive Operational Header Bar -->
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-2 border-bottom">
     <div>
@@ -125,6 +290,68 @@
         </div>
     </div>
 </div>
+
+{% if current_role == 'Administrator' %}
+<!-- Administrator Command & Governance Center -->
+<div class="card mb-4 shadow-sm border-primary border-opacity-25">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Administrator Command &amp; Governance Center</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-mono">Zero-Trust Control</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-sm-6 col-lg-3">
+                <a href="{{ url_for('admin.list_roles') }}" class="text-decoration-none">
+                    <div class="p-3 bg-light rounded-3 border h-100">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="stat-label">Roles &amp; Logins</span>
+                            <i class="bi bi-shield-check text-primary fs-5"></i>
+                        </div>
+                        <div class="fw-bold fs-4 text-dark font-mono mt-1">{{ total_roles }} Roles &bull; {{ total_users }} Users</div>
+                        <div class="small text-muted mt-0.5">Manage RBAC &amp; provision accounts</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <a href="{{ url_for('admin.recycle_bin') }}" class="text-decoration-none">
+                    <div class="p-3 bg-light rounded-3 border h-100">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="stat-label">Recycle Bin (Soft Delete)</span>
+                            <i class="bi bi-trash3 text-danger fs-5"></i>
+                        </div>
+                        <div class="fw-bold fs-4 text-danger font-mono mt-1">{{ recycle_bin_count }} Item{{ 's' if recycle_bin_count != 1 else '' }}</div>
+                        <div class="small text-muted mt-0.5">Restore or purge deleted records</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <a href="{{ url_for('admin.audit_logs') }}" class="text-decoration-none">
+                    <div class="p-3 bg-light rounded-3 border h-100">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="stat-label">Compliance Audit Trail</span>
+                            <i class="bi bi-journal-check text-success fs-5"></i>
+                        </div>
+                        <div class="fw-bold fs-4 text-success font-mono mt-1">{{ recent_audit_logs|length }}+ Events</div>
+                        <div class="small text-muted mt-0.5">Inspect every mutation &amp; login</div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <a href="{{ url_for('admin.password_resets') }}" class="text-decoration-none">
+                    <div class="p-3 bg-light rounded-3 border h-100">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="stat-label">Password Resets</span>
+                            <i class="bi bi-key text-warning fs-5"></i>
+                        </div>
+                        <div class="fw-bold fs-4 text-warning font-mono mt-1">{{ pending_resets_count }} Pending</div>
+                        <div class="small text-muted mt-0.5">Approve single-use reset tokens</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- Interactive Analytics Bento Section -->
 <div class="row g-4 mb-4">
@@ -325,9 +552,11 @@
         </div>
     </div>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
+{% if not is_employee_portal %}
 <script>
     // Live Chart.js Visual Analytics Engine
     (function () {
@@ -496,4 +725,5 @@
         }
     })();
 </script>
+{% endif %}
 {% endblock %}

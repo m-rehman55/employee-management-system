@@ -10,6 +10,7 @@ from models.employee import Employee
 from utils.decorators import login_required, role_required
 from utils.validators import validate_numeric
 from utils.audit import log_audit
+from utils.soft_delete import archive_record
 
 department_bp = Blueprint('departments', __name__, url_prefix='/departments')
 
@@ -201,11 +202,12 @@ def delete(id):
         flash(f"Cannot delete department '{dept_name}' because it contains active employees. Please reassign them first.", 'warning')
         return redirect(url_for('departments.detail', id=id))
 
+    archive_record('Department', department, f"{dept_name} ({department.code})")
     db.session.delete(department)
     db.session.commit()
 
-    log_audit('DELETE', 'Department', id, f"Deleted department '{dept_name}'")
-    flash(f"Department '{dept_name}' has been successfully deleted.", 'info')
+    log_audit('DELETE', 'Department', id, f"Soft-deleted department '{dept_name}'")
+    flash(f"Department '{dept_name}' was moved to the Recycle Bin.", 'info')
     return redirect(url_for('departments.list_departments'))
 
 

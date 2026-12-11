@@ -10,33 +10,51 @@
             <i class="bi bi-arrow-left me-1"></i>Back to Directory
         </a>
     </div>
-    <div class="d-flex gap-2">
-        <button onclick="window.print()" class="btn btn-success">
-            <i class="bi bi-printer me-1"></i>Print Payslip
+    <div class="d-flex gap-2 flex-wrap">
+        <button onclick="window.print()" class="btn btn-success btn-sm">
+            <i class="bi bi-printer me-1"></i>Print / Save PDF
         </button>
-        {% if session.get('role_name') in ['Administrator', 'HR Manager'] %}<a href="{{ url_for('payroll.edit', id=record.id) }}" class="btn btn-primary">
+        {% if session.get('role_name') in ['Administrator', 'HR Manager'] %}
+        <form method="POST" action="{{ url_for('payroll.toggle_status', id=record.id) }}" style="display:inline;">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            {% if record.payment_status == 'Paid' %}
+            <button type="submit" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Mark Unpaid
+            </button>
+            {% else %}
+            <button type="submit" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-check-circle-fill me-1"></i>Mark Paid
+            </button>
+            {% endif %}
+        </form>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addInvoiceItemModal">
+            <i class="bi bi-plus-circle me-1"></i>Add Line Item
+        </button>
+        <a href="{{ url_for('payroll.edit', id=record.id) }}" class="btn btn-primary btn-sm">
             <i class="bi bi-pencil me-1"></i>Edit Payslip
         </a>
         <form method="POST" action="{{ url_for('payroll.delete', id=record.id) }}" style="display:inline;">
-            <button type="submit" class="btn btn-outline-danger" data-confirm-delete data-item-name="Payslip #{{ record.id }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm-delete data-item-name="Payslip #{{ record.id }}">
                 <i class="bi bi-trash me-1"></i>Delete
             </button>
-        </form>{% endif %}
+        </form>
+        {% endif %}
     </div>
 </div>
 
-<!-- Formal Printable Payslip Container -->
+<!-- Formal Printable Payslip & Remittance Invoice Container -->
 <div class="payslip-container shadow-sm mb-5">
     <!-- Corporate Header -->
     <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
         <div>
             <h3 class="fw-bold text-primary mb-1">Apex Global Technologies Ltd.</h3>
             <p class="text-muted small mb-0">Corporate Headquarters, Blue Area, Islamabad</p>
-            <p class="text-muted small mb-0">National Tax Number (NTN): 7182934-1</p>
+            <p class="text-muted small mb-0">National Tax Number (NTN): 7182934-1 &bull; Salary &amp; Remittance Invoice</p>
         </div>
         <div class="text-end">
-            <span class="payslip-header-badge mb-1 d-inline-block">PAYSLIP #{{ record.id }}</span>
-            <div class="fw-bold">{{ record.period.period_name if record.period else 'Monthly Cycle' }}</div>
+            <span class="payslip-header-badge mb-1 d-inline-block">INVOICE / PAYSLIP #{{ record.id }}</span>
+            <div class="small font-mono text-muted">Ref: INV-PAY-{{ record.period.period_year if record.period else '2026' }}{{ '%02d'|format(record.period.period_month) if record.period else '01' }}-{{ '%04d'|format(record.id) }}</div>
+            <div class="fw-bold mt-1">{{ record.period.period_name if record.period else 'Monthly Cycle' }}</div>
             <div class="small text-muted font-mono">Disbursal: {{ record.payment_date.strftime('%b %d, %Y') if record.payment_date else 'Pending' }}</div>
         </div>
     </div>
@@ -99,21 +117,32 @@
         </div>
     </div>
 
-    <!-- Earnings & Deductions Tables -->
+    <!-- Earnings & Deductions Tables (Dynamic Itemized Breakdown) -->
+    {% set earning_items = record.items | selectattr('item_type', 'equalto', 'Earning') | list %}
+    {% set deduction_items = record.items | selectattr('item_type', 'equalto', 'Deduction') | list %}
     <div class="row g-4 mb-4">
         <!-- Earnings Column -->
         <div class="col-md-6">
-            <h6 class="fw-bold text-success text-uppercase border-bottom pb-2">Earnings</h6>
+            <h6 class="fw-bold text-success text-uppercase border-bottom pb-2">Earnings &amp; Credits</h6>
             <table class="table table-sm mb-0">
                 <tbody>
-                    <tr>
-                        <td>Basic Pay</td>
-                        <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.basic_salary) }}</td>
-                    </tr>
-                    <tr>
-                        <td>Allowances (HRA, Conveyance, Med)</td>
-                        <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.total_allowances) }}</td>
-                    </tr>
+                    {% if earning_items %}
+                        {% for item in earning_items %}
+                        <tr>
+                            <td>{{ item.component_name }}</td>
+                            <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(item.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td>Basic Pay</td>
+                            <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.basic_salary) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Allowances (HRA, Conveyance, Med)</td>
+                            <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.total_allowances) }}</td>
+                        </tr>
+                    {% endif %}
                 </tbody>
                 <tfoot>
                     <tr class="fw-bold table-light">
@@ -126,13 +155,22 @@
 
         <!-- Deductions Column -->
         <div class="col-md-6">
-            <h6 class="fw-bold text-danger text-uppercase border-bottom pb-2">Deductions</h6>
+            <h6 class="fw-bold text-danger text-uppercase border-bottom pb-2">Deductions &amp; Withholdings</h6>
             <table class="table table-sm mb-0">
                 <tbody>
-                    <tr>
-                        <td>Statutory & Tax Withholdings</td>
-                        <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.total_deductions) }}</td>
-                    </tr>
+                    {% if deduction_items %}
+                        {% for item in deduction_items %}
+                        <tr>
+                            <td>{{ item.component_name }}</td>
+                            <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(item.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td>Statutory &amp; Tax Withholdings</td>
+                            <td class="text-end fw-semibold font-mono">Rs. {{ "{:,.2f}".format(record.total_deductions) }}</td>
+                        </tr>
+                    {% endif %}
                 </tbody>
                 <tfoot>
                     <tr class="fw-bold table-light">
@@ -167,5 +205,44 @@
         </div>
     </div>
 </div>
+
+{% if session.get('role_name') in ['Administrator', 'HR Manager'] %}
+<!-- Modal: Add Invoice / Payslip Line Item -->
+<div class="modal fade no-print" id="addInvoiceItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('payroll.add_item', id=record.id) }}">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-receipt-cutoff text-primary me-2"></i>Add Payslip Line Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Add a bonus, overtime payout, reimbursement, or deduction. Net salary will recalculate automatically.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Component Type</label>
+                        <select name="item_type" class="form-select" required>
+                            <option value="Earning">Earning / Bonus / Reimbursement (+)</option>
+                            <option value="Deduction">Deduction / Advance / Tax (-)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description <span class="text-danger">*</span></label>
+                        <input type="text" name="component_name" class="form-control" placeholder="e.g. Performance Bonus, Overtime Allowance, Loan Recovery" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Amount (Rs.) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control font-mono" placeholder="5000" min="1" step="100" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Apply &amp; Recalculate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 

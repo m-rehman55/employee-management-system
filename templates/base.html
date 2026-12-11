@@ -103,6 +103,18 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a href="{{ url_for('admin.audit_logs') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.audit_logs') %}active{% endif %}">
+                    <i class="bi bi-journal-check"></i>
+                    <span>Audit Trail</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('admin.recycle_bin') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.recycle_bin') %}active{% endif %}">
+                    <i class="bi bi-trash3"></i>
+                    <span>Recycle Bin</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a href="{{ url_for('admin.password_resets') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.password_resets') %}active{% endif %}">
                     <i class="bi bi-shield-lock"></i>
                     <span>Password Resets</span>
@@ -128,9 +140,20 @@
         <!-- Reusable Top Navigation Bar -->
         <header class="top-navbar">
             <div class="d-flex align-items-center gap-3">
-                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                <h1 class="page-title mb-0">{% block page_title %}Dashboard{% endblock %}</h1>
             </div>
             <div class="d-flex align-items-center gap-3">
+                <!-- Global Real-Time Search Bar -->
+                <div class="position-relative d-none d-md-block" style="width: 280px;">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="global-search-input" class="form-control border-start-0 ps-0"
+                               placeholder="Real-time search... (Ctrl+K)" autocomplete="off" aria-label="Global real-time search">
+                    </div>
+                    <div id="global-search-results" class="dropdown-menu w-100 shadow-lg p-2"
+                         style="display: none; position: absolute; top: 100%; left: 0; z-index: 1060; max-height: 360px; overflow-y: auto;"></div>
+                </div>
+
                 <!-- Theme Toggle Button -->
                 <button type="button" id="theme-toggle-btn" class="btn-theme-toggle" aria-label="Toggle theme mode" title="Toggle Light / Dark mode">
                     <i class="bi {% if app_theme == 'dark' %}bi-sun-fill text-warning{% else %}bi-moon-stars-fill{% endif %}"></i>
@@ -149,6 +172,8 @@
                         <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Change Password</a></li>
                         {% if current_role == 'Administrator' %}
                         <li><a class="dropdown-item" href="{{ url_for('admin.list_roles') }}"><i class="bi bi-shield-check me-2"></i>Roles & Access Control</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('admin.audit_logs') }}"><i class="bi bi-journal-check me-2"></i>Compliance Audit Trail</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('admin.recycle_bin') }}"><i class="bi bi-trash3 me-2"></i>Recycle Bin</a></li>
                         <li><a class="dropdown-item" href="{{ url_for('admin.password_resets') }}"><i class="bi bi-shield-lock me-2"></i>Password Reset Requests</a></li>
                         {% endif %}
                         <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>

@@ -874,3 +874,39 @@ body.theme-dark footer {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* Global Real-Time Search Dropdown Dark Mode Support */
+html.theme-dark #global-search-results,
+body.theme-dark #global-search-results {
+    background-color: var(--bg-surface);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+html.theme-dark #global-search-results .dropdown-item,
+body.theme-dark #global-search-results .dropdown-item {
+    color: var(--text-primary);
+}
+
+html.theme-dark #global-search-results .dropdown-item:hover,
+body.theme-dark #global-search-results .dropdown-item:hover {
+    background-color: var(--bg-hover);
+}
+
+/* Clean Print / PDF Invoice Mode */
+@media print {
+    .sidebar, .top-navbar, .no-print, .alert, .sidebar-footer {
+        display: none !important;
+    }
+    .main-wrapper {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+    .payslip-container {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 1.5rem !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+    }
+}

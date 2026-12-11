@@ -11,6 +11,7 @@ from models.employee import Employee
 from utils.decorators import login_required, role_required
 from utils.validators import validate_numeric, validate_date
 from utils.audit import log_audit
+from utils.soft_delete import archive_record
 
 payroll_bp = Blueprint('payroll', __name__, url_prefix='/payroll')
 
@@ -378,6 +379,14 @@ def edit(id):
         else:
             record.payment_date = None
 
+        # Sync primary line items so invoice breakdown remains accurate
+        PayrollItemDetail.query.filter_by(payroll_record_id=record.id).delete()
+        db.session.add(PayrollItemDetail(payroll_record_id=record.id, component_name='Basic Salary', item_type='Earning', amount=basic_dec))
+        if allow_dec > 0:
+            db.session.add(PayrollItemDetail(payroll_record_id=record.id, component_name='Allowances (HRA/Medical/Conveyance)', item_type='Earning', amount=allow_dec))
+        if ded_dec > 0:
+            db.session.add(PayrollItemDetail(payroll_record_id=record.id, component_name='Statutory Deductions', item_type='Deduction', amount=ded_dec))
+
         db.session.commit()
         log_audit('UPDATE', 'PayrollRecord', record.id, f"Updated payslip #{record.id} for {record.employee.full_name}")
 
@@ -394,19 +403,74 @@ def edit(id):
     )
 
 
+@payroll_bp.route('/<int:id>/add-item', methods=['POST'])
+@login_required
+@role_required('Administrator', 'HR Manager')
+def add_item(id):
+    """INVOICING: Adds a custom Earning (Bonus/Reimbursement) or Deduction line item to a payslip."""
+    record = db.get_or_404(PayrollRecord, id)
+    component_name = request.form.get('component_name', '').strip()
+    item_type = request.form.get('item_type', 'Earning').strip()
+    amount_str = request.form.get('amount', '0').strip()
+
+    if not component_name:
+        flash("Line item description is required.", 'danger')
+        return redirect(url_for('payroll.detail', id=id))
+
+    if item_type not in {'Earning', 'Deduction'}:
+        item_type = 'Earning'
+
+    valid_amt, amt_val, amt_err = validate_numeric(amount_str, "Amount", min_val=1)
+    if not valid_amt:
+        flash(amt_err, 'danger')
+        return redirect(url_for('payroll.detail', id=id))
+
+    amt_dec = Decimal(str(amt_val))
+    db.session.add(PayrollItemDetail(
+        payroll_record_id=record.id,
+        component_name=component_name,
+        item_type=item_type,
+        amount=amt_dec
+    ))
+
+    if item_type == 'Earning':
+        record.total_allowances = (record.total_allowances or Decimal(0)) + amt_dec
+    else:
+        record.total_deductions = (record.total_deductions or Decimal(0)) + amt_dec
+
+    record.gross_salary = (record.basic_salary or Decimal(0)) + (record.total_allowances or Decimal(0))
+    record.net_salary = max(Decimal(0), record.gross_salary - (record.total_deductions or Decimal(0)))
+    db.session.commit()
+
+    log_audit('ADD_INVOICE_ITEM', 'PayrollRecord', record.id, f"Added {item_type} '{component_name}' (Rs. {amt_dec}) to payslip #{record.id}")
+    flash(f"Added {item_type.lower()} '{component_name}' (Rs. {amt_dec:,.2f}) to Payslip #{record.id}.", 'success')
+    return redirect(url_for('payroll.detail', id=id))
+
+
 @payroll_bp.route('/<int:id>/delete', methods=['POST'])
 @login_required
 @role_required('Administrator', 'HR Manager')
 def delete(id):
-    """DELETE: Safely removes a payslip record."""
+    """DELETE: Soft-deletes a payslip record into the Admin Recycle Bin."""
     record = db.get_or_404(PayrollRecord, id)
     emp_name = record.employee.full_name if record.employee else 'Unknown'
     period_name = record.period.period_name if record.period else 'Period'
 
+    items_snapshot = [
+        {'component_name': it.component_name, 'item_type': it.item_type, 'amount': str(it.amount)}
+        for it in record.items
+    ]
+    archive_record(
+        'PayrollRecord',
+        record,
+        f"Payslip #{id} — {emp_name} ({period_name}, Net Rs. {record.net_salary:,.0f})",
+        extra={'items': items_snapshot}
+    )
+
     db.session.delete(record)
     db.session.commit()
 
-    log_audit('DELETE', 'PayrollRecord', id, f"Deleted payslip #{id} for {emp_name} ({period_name})")
-    flash(f"Payslip #{id} for {emp_name} was deleted successfully.", 'info')
+    log_audit('DELETE', 'PayrollRecord', id, f"Soft-deleted payslip #{id} for {emp_name} ({period_name})")
+    flash(f"Payslip #{id} for {emp_name} was moved to the Recycle Bin.", 'info')
     return redirect(url_for('payroll.list_payroll'))
 
